@@ -1,0 +1,48 @@
+# Data formats
+
+All course and learner data is plain JSON or Markdown, written by the AI teacher and read by `serve.py`
+(`GET /api/data`). A missing file is treated as empty, so a fresh clone works.
+
+## `course/drills.json`: sentences for the daily page
+```json
+{ "drills": [
+  { "id": "B1-01", "targets": ["<Tamil as printed>", "<another accepted form>"], "en": "Hello", "source": "book p. 3" },
+  { "id": "B1-02", "q": "<Tamil question>", "en": "hint: answer about yourself", "targets": ["<Tamil answer>"], "source": "book p. 4" },
+  { "id": "B1-R1", "mode": "read", "targets": ["<Tamil>"], "source": "book p. 3" },
+  { "id": "B1-O1", "mode": "open", "en": "Ask the price of three things at the market." },
+  { "id": "X-01", "targets": ["<Tamil>"], "en": "…", "unverified": true, "priority": true }
+] }
+```
+- `id` is the schedule key: never reuse or renumber one.
+- No `mode` = recall (English shown, Tamil hidden). `read` = read aloud. `open` = free answer, not graded.
+- `unverified`: not from the book or a native speaker. The page shows a warning.
+- `priority`: new item jumps the queue (e.g. a phrase needed in real life this week).
+- `names`: words that count as right whatever is heard (people's or place names), e.g. `["Auroville"]`.
+- `audio`: a URL to a real recording, e.g. `/course/audio/book-track-03.mp3`.
+
+## `course/gloss.json`: English meanings
+```json
+{ "<Tamil sentence or word, exactly as in drills/lessons>": { "en": "Hello", "parts": [["<Tamil word>", "meaning"]] } }
+```
+Every Tamil target and question needs an entry. The pages warn in the console when one is missing.
+
+## `course/romanisation.json`: the book's spelling (optional)
+`{ "name": "Language Lab scheme", "units": { "ḻ": "zh", "ā": "aa" } }`. Keys are ISO 15919 units from
+`engine/tamil.js`. Only the differences.
+
+## `course/script.json`: sound notes for the letters page (optional)
+`{ "notes": { "ழ": "short note (book p. 2)" } }`
+
+## `course/audio/manifest.json`
+`{ "<Tamil text>": "<file in course/audio/>" }`. Made by `scripts/make-audio.py`. Real recordings can be added by hand.
+
+## `learner/today.json`: today's real-life phrases (written by `/tamil-day`)
+```json
+{ "date": "2026-12-05", "note": "…", "phrases": [ { "ta": "<Tamil>", "en": "…", "where": "at the shop", "source": "book p. 12", "unverified": false } ] }
+```
+
+## `learner/practice.sqlite3`: every attempt
+Table `attempts`: `uid, ts, date, page, item, attempt, score, target, heard, mode, prompt`.
+`mode` is `self`, `auto`, `auto+self` (self-mark after the recogniser missed), `open`, `choice`, `typed`, `letter-roman`, `letter-ta`.
+The schedule is rebuilt from first tries (`attempt = 1`) on every page load (`engine/srs.js`).
+Ask the database directly: `sqlite3 learner/practice.sqlite3 "select date, item, score, heard from attempts order by ts desc limit 20"`.

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup check</title>
+<link rel="stylesheet" href="/engine/style.css">
+</head>
+<body>
+<main>
+<p class="kicker">Once, on each computer · 5 minutes</p>
+<h1>Setup check</h1>
+<p class="subtitle">Does this computer show Tamil, speak Tamil, and hear Tamil? Copy the result to your AI teacher at the end.</p>
+
+<div class="check" id="c-server"><h3>1. Practice server</h3><p class="state">checking…</p></div>
+
+<div class="check" id="c-font"><h3>2. Tamil letters</h3>
+  <p style="font-size:2rem" class="ta">அ ஆ இ க கா கி கு கூ ழ ள ற ன ஸ்ரீ</p>
+  <p>Do you see Tamil letters above, or empty boxes (□)?
+    <button type="button" class="btn" data-ans="yes">I see letters</button> <button type="button" class="btn" data-ans="no">Boxes</button></p>
+  <p class="state"></p>
+  <p class="legend">Boxes: install a Tamil font, e.g. <a href="https://fonts.google.com/noto/specimen/Noto+Sans+Tamil">Noto Sans Tamil</a> (free). macOS and Windows normally have one already.</p></div>
+
+<div class="check" id="c-voice"><h3>3. A Tamil voice (for the listen buttons)</h3><p class="state">checking…</p><div class="detail"></div>
+  <p class="legend">Without a voice, the listen buttons only work for sentences the course has recordings for (<code>course/audio/</code>, made by <code>scripts/make-audio.py</code>).
+  <strong>macOS:</strong> System Settings → Accessibility → Spoken Content → System voice → Manage Voices → Tamil.
+  <strong>Windows:</strong> Settings → Time &amp; language → Speech → Add voices → Tamil. Then restart the browser.
+  Firefox often shows no system voices: try Chrome, Edge or Safari.</p></div>
+
+<div class="check" id="c-stt"><h3>4. Speech-to-text in Tamil (optional)</h3>
+  <p>The drills work without it (you mark yourself). To try automatic marking, install <a href="https://handy.computer">Handy</a> (free, offline,
+     Mac/Windows/Linux), choose a Whisper model that supports Tamil (larger is better; <em>large</em> or <em>turbo</em> if your computer can run it),
+     set its language to <strong>Tamil</strong>, and turn post-processing <strong>off</strong>.</p>
+  <!-- Test fixtures for the recogniser only (not taught): the common greeting and "thank you" in Tamil script. -->
+  <p>Test words (only used to test the recogniser): <span class="ta" style="font-size:1.3rem">வணக்கம்</span> and <span class="ta" style="font-size:1.3rem">நன்றி</span>.
+     Better: a sentence from your book. Type or paste it here: <input id="own" type="text" style="width:16rem" class="ta" placeholder="optional: your sentence"></p>
+  <p>Click in the box, hold your Handy shortcut, read the test words (or your sentence), release. Do it 3 times.</p>
+  <div class="speak-row"><textarea id="stt" rows="2" lang="ta" placeholder="Dictate here…"></textarea>
+    <div class="speak-btns"><button type="button" id="stt-go">Check</button></div></div>
+  <div id="stt-out" class="speak-fb"></div><p class="state"></p></div>
+
+<p><button type="button" class="btn" id="copy">Copy the result for your AI teacher</button> <span class="legend" id="copied"></span></p>
+<footer><nav><a href="/">↑ Home</a><a href="/practice/daily.html">Daily practice</a></nav></footer>
+</main>
+<script src="/engine/tamil.js"></script>
+<script src="/engine/db.js"></script>
+<script src="/engine/voice.js"></script>
+<script src="/engine/speak.js"></script>
+<script>
+(async function () {
+  const TS = window.TamilScript, R = {};
+  const set = (id, cls, html) => { const s = document.querySelector(`#${id} .state`); s.className = 'state ' + cls; s.innerHTML = html; };
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  const h = await window.TamilDB.ready;
+  R.server = h ? `on, ${h.attempts} attempts saved, course ${h.course ? 'present' : 'not built yet'}` : 'off';
+  set('c-server', h ? 'good' : 'bad', h ? `On. ${h.attempts} attempts saved. Course: ${h.course ? 'present' : 'not built yet (needs the book)'}.`
+    : 'Off. Start it with <code>python3 serve.py</code> in the Tamil folder and open <a href="http://127.0.0.1:8770/practice/setup-check.html">this page from there</a>.');
+
+  document.querySelectorAll('#c-font [data-ans]').forEach(b => b.addEventListener('click', () => {
+    R.font = b.dataset.ans === 'yes' ? 'letters show' : 'boxes (no Tamil font)';
+    set('c-font', b.dataset.ans === 'yes' ? 'good' : 'bad', b.dataset.ans === 'yes' ? 'Good.' : 'Install a Tamil font (below), then reload.');
+  }));
+
+  await window.TamilVoice.ready;
+  const showVoices = () => {
+    const vs = window.TamilVoice.tamilVoices();
+    R.voice = vs.length ? vs.map(v => `${v.name} (${v.lang})`).join(', ') : 'none';
+    set('c-voice', vs.length ? 'good' : 'meh', vs.length ? `Found: ${esc(R.voice)}` : 'No Tamil voice in this browser.');
+    document.querySelector('#c-voice .detail').innerHTML = vs.length ? '<p><button type="button" class="say" data-say="வணக்கம்">listen</button> (should say <span class="ta">வணக்கம்</span>)</p>' : '';
+  };
+  showVoices(); if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', showVoices);
+
+  const tries = [];
+  document.getElementById('stt-go').addEventListener('click', () => {
+    const heard = document.getElementById('stt').value.trim(); if (!heard) return;
+    const own = document.getElementById('own').value.trim(), target = own || 'வணக்கம் நன்றி';
+    const g = window.tamilSpeakGrade(target, heard, []);
+    tries.push(g.score);
+    document.getElementById('stt-out').innerHTML += `<p>Try ${tries.length}: <strong>${g.score}%</strong> · heard <span class="ta">${esc(heard)}</span> <span class="roman">${esc(TS.romanise(heard))}</span>${TS.isTamil(heard) ? '' : ' · <strong>no Tamil letters: is the language set to Tamil?</strong>'}</p>`;
+    document.getElementById('stt').value = '';
+    const avg = Math.round(tries.reduce((a, b) => a + b, 0) / tries.length);
+    R.stt = `${tries.length} tries on "${own ? 'own sentence' : 'test words'}": ${tries.join(', ')} (avg ${avg})`;
+    if (tries.length >= 3) set('c-stt', avg >= 80 ? 'good' : 'meh', avg >= 80
+      ? 'Works well enough: you can switch the drills to speech-to-text (the switch is above the first drill).'
+      : 'Not reliable here: keep self-marking (the default). Tell your AI teacher; it may be worth trying another model.');
+  });
+
+  document.getElementById('copy').addEventListener('click', () => {
+    const lines = ['Tamil setup check (' + new Date().toLocaleString() + ')', 'Browser: ' + navigator.userAgent,
+      'Server: ' + (R.server || '?'), 'Tamil font: ' + (R.font || 'not answered'), 'Tamil voice: ' + (R.voice || '?'), 'Speech-to-text: ' + (R.stt || 'not tried'),
+      '', 'Please note this in learner/NOTES.md (Setup) and tell me what to fix.'];
+    navigator.clipboard.writeText(lines.join('\n')).then(() => document.getElementById('copied').textContent = 'Copied.');
+  });
+})();
+</script>
+</body>
+</html>

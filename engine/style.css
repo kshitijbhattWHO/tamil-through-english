@@ -1,0 +1,185 @@
+/* Tamil practice: shared stylesheet. Every page and lesson links it (adapted from an earlier Catalan course). */
+:root {
+  --ink: #1d1b19;
+  --muted: #6b645c;
+  --paper: #fffdf8;
+  --rule: #e6dfd3;
+  --accent: #b5291c;      /* laterite red */
+  --accent-2: #d9a400;    /* turmeric */
+  --ok: #2f7d4a;
+  --warn: #a66a00;
+  --bad: #b5291c;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { font-size: 19px; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--serif); line-height: 1.55;
+}
+main { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; position: relative; }
+@media (min-width: 70rem) { main { max-width: 62rem; padding-right: 20rem; } }
+
+/* Header */
+.kicker { font-family: var(--sans); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0; }
+h1 { font-weight: 400; font-size: 2.2rem; line-height: 1.15; margin: .3rem 0 .4rem; }
+.subtitle { color: var(--muted); font-style: italic; margin: 0 0 1.5rem; }
+h2 { font-weight: 400; font-size: 1.45rem; margin: 2.6rem 0 .6rem; border-top: 1px solid var(--rule); padding-top: 1.2rem; }
+h2 .n { color: var(--accent); font-family: var(--sans); font-size: .8rem; vertical-align: middle; margin-right: .5rem; letter-spacing: .1em; }
+h3 { font-weight: 600; font-size: 1.05rem; margin: 1.6rem 0 .4rem; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.win {
+  border-left: 3px solid var(--accent-2); background: #fff8e1; padding: .7rem 1rem; margin: 1.2rem 0;
+  font-family: var(--sans); font-size: .9rem;
+}
+.win strong { color: var(--ink); }
+.callout { border-left: 3px solid var(--accent); padding: .2rem 1rem; margin: 1.2rem 0; font-size: 1.05rem; }
+
+/* Sidenotes (Tufte style): float right on wide screens, inline otherwise */
+.sidenote {
+  font-size: .78rem; line-height: 1.4; color: var(--muted); font-family: var(--sans);
+  display: block; margin: .4rem 0 .8rem; padding-left: .8rem; border-left: 2px solid var(--rule);
+}
+@media (min-width: 70rem) {
+  .sidenote { float: right; clear: right; width: 16rem; margin-right: -19rem; margin-top: .2rem; border: 0; padding: 0; }
+}
+
+/* Tables */
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--sans); font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+tr.hl td { background: #fff8e1; }
+
+/* Quiz components (driven by quiz.js) */
+.quiz { margin: 1rem 0; counter-reset: q; }
+.q { margin: 0 0 1.4rem; padding: .9rem 1rem; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+.q-prompt { margin: 0 0 .6rem; }
+.q-prompt::before { counter-increment: q; content: counter(q) ". "; color: var(--muted); font-family: var(--sans); font-size: .85rem; }
+.opts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.opts button, .typed button, .say, .btn {
+  font: inherit; font-family: var(--sans); font-size: .9rem; padding: .45rem .9rem; cursor: pointer;
+  border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 4px;
+}
+.opts button:hover:not(:disabled), .typed button:hover, .say:hover, .btn:hover { border-color: var(--ink); }
+.opts button.right { background: #e5f3e9; border-color: var(--ok); }
+.opts button.wrong { background: #fbe9e7; border-color: var(--bad); text-decoration: line-through; }
+.opts button:disabled { cursor: default; }
+.typed { display: flex; gap: .5rem; flex-wrap: wrap; }
+.typed input {
+  flex: 1 1 18rem; font: inherit; font-family: var(--tamil), var(--serif); padding: .45rem .6rem;
+  border: 1px solid var(--rule); border-radius: 4px; background: var(--paper);
+}
+.typed input.right { border-color: var(--ok); background: #e5f3e9; }
+.typed input.almost { border-color: var(--warn); background: #fff4e0; }
+.typed input.wrong { border-color: var(--bad); }
+.fb { font-family: var(--sans); font-size: .85rem; margin: .5rem 0 0; min-height: 1em; }
+.fb.locked { color: var(--muted); font-style: italic; }
+.fb.right { color: var(--ok); } .fb.almost { color: var(--warn); } .fb.wrong { color: var(--bad); }
+.fb .why { color: var(--muted); display: block; margin-top: .2rem; }
+.score { font-family: var(--sans); font-size: .85rem; color: var(--muted); position: sticky; bottom: 0; background: var(--paper); padding: .5rem 0; border-top: 1px solid var(--rule); }
+.say { font-size: .75rem; padding: .15rem .5rem; margin-left: .3rem; vertical-align: middle; }
+.say::before { content: "▶ "; }
+.no-voice .say { display: none; }
+.voice-note { font-family: var(--sans); font-size: .8rem; color: var(--warn); }
+
+/* Reveal blocks */
+details { margin: 1rem 0; border: 1px dashed var(--rule); border-radius: 6px; padding: .6rem 1rem; background: #fff; }
+summary { cursor: pointer; font-family: var(--sans); font-size: .9rem; color: var(--accent); }
+
+/* Steps / checklists */
+ol.steps > li { margin-bottom: .6rem; }
+.speak-card { background: #fff; border: 1px solid var(--rule); border-radius: 6px; padding: 1rem 1.2rem; }
+.speak-card p { margin: .3rem 0; }
+
+/* Footer */
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: .82rem; color: var(--muted); }
+footer nav a { margin-right: 1rem; }
+.ask { background: #f4f1ea; padding: .8rem 1rem; border-radius: 6px; font-family: var(--sans); font-size: .88rem; }
+
+/* Reference sheets: denser */
+body.ref main { max-width: 60rem; padding-right: 1.25rem; }
+body.ref h2 { margin-top: 1.6rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 1.5rem; }
+
+@media print {
+  html { font-size: 11pt; }
+  body { background: #fff; }
+  main { max-width: none; padding: 0; }
+  .sidenote { float: none; width: auto; margin: .2rem 0 .5rem; }
+  .say, .score, .typed button, .ask, .voice-note, footer nav { display: none !important; }
+  details { border: 0; padding: 0; } details > summary { display: none; } details > * { display: block; }
+  h2 { break-after: avoid; } table, .q { break-inside: avoid; }
+  a { color: var(--ink); text-decoration: none; }
+}
+
+/* Speaking drills (speak.js) */
+.speak-row { display: flex; gap: .5rem; align-items: flex-start; flex-wrap: wrap; }
+.speak-row textarea { flex: 1 1 20rem; font: inherit; font-family: var(--tamil), var(--serif); padding: .5rem .6rem; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); resize: vertical; }
+.speak-row textarea:focus { outline: 2px solid var(--accent-2); }
+.speak-btns { display: flex; gap: .4rem; flex-wrap: wrap; }
+.speak-btns button { font-family: var(--sans); font-size: .85rem; padding: .4rem .8rem; cursor: pointer; border: 1px solid var(--rule); background: var(--paper); border-radius: 4px; }
+.speak-btns .say { font-size: .85rem; padding: .4rem .8rem; margin: 0; }
+.speak-q audio { width: 100%; margin-top: .5rem; height: 2rem; }
+.speak-fb { font-family: var(--sans); font-size: .88rem; }
+.speak-fb p { margin: .45rem 0 0; }
+.score-line .pct { font-size: 1.3rem; font-weight: 700; margin-right: .4rem; }
+.score-line.great .pct { color: var(--ok); } .score-line.ok .pct { color: var(--warn); } .score-line.low .pct { color: var(--bad); }
+.score-line .att { color: var(--muted); font-size: .78rem; margin-left: .4rem; }
+.heard, .target { color: var(--muted); }
+.diff { font-family: var(--serif); font-size: 1.05rem; line-height: 2; }
+.w { padding: .05rem .25rem; border-radius: 3px; }
+.w.ok { background: #e5f3e9; }
+.w.close { background: #fff4e0; border-bottom: 2px solid var(--warn); }
+.w.sub { background: #fbe9e7; border-bottom: 2px solid var(--bad); }
+.w.sub small { font-family: var(--sans); font-size: .7rem; color: var(--bad); margin-left: .25rem; text-decoration: line-through; }
+.w.miss { background: #fbe9e7; color: var(--bad); text-decoration: underline wavy; }
+.w.extra { color: var(--muted); font-style: italic; font-size: .85rem; }
+#speak-summary { margin-top: 1rem; padding: .8rem 1rem; background: #f4f1ea; border-radius: 6px; font-family: var(--sans); font-size: .9rem; }
+#speak-summary p { margin: 0 0 .5rem; }
+.legend { font-family: var(--sans); font-size: .8rem; color: var(--muted); }
+@media print { .speak-q, #speak-summary { display: none; } }
+
+.lang-check label { font-weight: 600; cursor: pointer; }
+/* practice database status (db.js) */
+.db-status { font-family: var(--sans); font-size: .82rem; padding: .35rem .8rem; margin: .6rem 0; border-radius: 4px; }
+.db-status.on { color: var(--ok); background: #eef6f0; }
+
+/* ---------- Tamil ---------- */
+:root { --tamil: "Noto Sans Tamil", "Noto Serif Tamil", "Tamil Sangam MN", "Tamil MN", "Nirmala UI", "Latha", sans-serif; }
+.ta, [lang="ta"] { font-family: var(--tamil); font-style: normal; }
+.roman { font-family: var(--sans); font-style: italic; color: var(--muted); }
+.ta-block { margin: .3rem 0 .6rem; }
+.ta-block .ta { font-size: 1.45rem; margin: 0; line-height: 1.5; }
+.ta-block .roman { margin: 0; font-size: .95rem; }
+.ta-block .gloss-en { margin: .15rem 0 .3rem; }
+.gloss-en.missing { color: var(--warn); }
+.gloss-en.missing::before { content: none; }
+.gp .ta { font-size: 1.05rem; }
+.q-prompt .lead { font-family: var(--sans); font-size: .85rem; color: var(--muted); display: block; }
+.unverified { font-family: var(--sans); font-size: .8rem; color: var(--warn); background: #fff4e0; padding: .2rem .5rem; border-radius: 3px; }
+.marks { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .6rem; }
+.marks button { font-family: var(--sans); font-size: .85rem; padding: .4rem .8rem; cursor: pointer; border: 1px solid var(--rule); background: var(--paper); border-radius: 4px; }
+.marks button[data-s="100"] { border-color: var(--ok); } .marks button[data-s="40"] { border-color: var(--bad); }
+.marks button.chosen { background: var(--ink); color: #fff; }
+.marks button:disabled:not(.chosen) { opacity: .5; }
+.grading-switch { font-family: var(--sans); font-size: .85rem; background: #f4f1ea; border-radius: 6px; padding: .6rem 1rem; margin: 1rem 0; }
+.grading-switch label { display: block; margin: .2rem 0; cursor: pointer; }
+.done-msg { font-family: var(--sans); background: #e5f3e9; border-left: 3px solid var(--ok); padding: .7rem 1rem; }
+.empty-msg { font-family: var(--sans); background: #f4f1ea; border-left: 3px solid var(--accent-2); padding: .7rem 1rem; }
+
+/* script page (practice/script.html) */
+.letter-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); gap: .4rem; margin: .6rem 0 1rem; }
+.letter-table .cell { background: #fff; border: 1px solid var(--rule); border-radius: 6px; text-align: center; padding: .4rem .2rem; }
+.letter-table .cell .ta { font-size: 1.9rem; display: block; line-height: 1.4; }
+.letter-table .cell .roman { font-size: .85rem; }
+.letter-table .cell .note { display: block; font-family: var(--sans); font-size: .68rem; color: var(--muted); }
+.letter-card .big { font-family: var(--tamil); font-size: 3rem; line-height: 1.3; margin: .2rem 0 .5rem; }
+.letter-card .q-prompt::before { content: none; }
+.group-head { font-family: var(--sans); font-size: .95rem; margin: 1.4rem 0 .3rem; }
+
+/* setup check */
+.check { font-family: var(--sans); border: 1px solid var(--rule); border-radius: 6px; background: #fff; padding: .7rem 1rem; margin: .8rem 0; }
+.check h3 { margin: 0 0 .3rem; font-family: var(--sans); font-size: 1rem; }
+.check .state { font-weight: 600; } .check .state.good { color: var(--ok); } .check .state.bad { color: var(--bad); } .check .state.meh { color: var(--warn); }
+.lessons-list li { margin: .3rem 0; }

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Tamil practice</title>
+<link rel="stylesheet" href="/engine/style.css">
+<style>
+  .stats { display: flex; gap: 1.5rem; flex-wrap: wrap; font-family: var(--sans); margin: 1rem 0; }
+  .stat b { display: block; font-size: 1.6rem; font-weight: 700; color: var(--ink); }
+  .stat { font-size: .8rem; color: var(--muted); }
+  .days { display: flex; gap: 4px; margin: .4rem 0 1rem; }
+  .day { width: 18px; height: 18px; border-radius: 3px; background: var(--rule); }
+  .day.done { background: var(--ok); } .day.done.mid { background: var(--accent-2); } .day.today { outline: 2px solid var(--ink); }
+  .phrase { background: #fff; border: 1px solid var(--rule); border-left: 4px solid var(--accent-2); border-radius: 6px; padding: .6rem 1rem; margin: .6rem 0; }
+  .phrase .where { font-family: var(--sans); font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">Daily practice · about 10 minutes</p>
+<h1>Daily Tamil</h1>
+<p class="subtitle">Sentences from your lessons, brought back just before you'd forget them. Then go and use one.</p>
+<div id="db-status"></div>
+
+<div class="stats" id="stats"></div>
+<div class="days" id="days" title="Last 21 days: green = practised (avg 80%+), gold = practised"></div>
+
+<div id="no-course" hidden class="empty-msg">
+  <p><strong>No course yet.</strong> The drills come from the book, and the book hasn't been read in yet.</p>
+  <p>Put the photos of the book in <code>book/photos/</code> and ask your AI teacher: <em>"run /tamil-book"</em>.
+     Meanwhile, <a href="/practice/script.html">learn the Tamil letters</a>: that page works without the book.</p>
+</div>
+
+<h2><span class="n">00</span>Out in Auroville today</h2>
+<div id="today"></div>
+
+<h2><span class="n">01</span>Letters</h2>
+<div id="letters"></div>
+
+<h2><span class="n">02</span>Warm-up: read aloud</h2>
+<div id="read"></div>
+
+<h2><span class="n">03</span>Recall: due today</h2>
+<p>The Tamil stays hidden until you've said it. 90% or more pushes a sentence further into the future; below 70% brings it back tomorrow. Only your <strong>first</strong> try counts for the schedule.</p>
+<div id="recall"></div>
+
+<h2><span class="n">04</span>Free speaking</h2>
+<div id="open"></div>
+
+<div id="speak-summary"></div>
+<p><button type="button" class="btn" id="copy-progress">Copy progress for your AI teacher</button> <span id="copied" class="legend"></span></p>
+<p class="ask">Tomorrow, tell your AI teacher how today went: <em>"/tamil-day"</em>, then paste <strong>Copy results</strong> and say what you
+  said or heard in real life (even one word). It logs it, fixes what went wrong, and picks tomorrow's phrases.</p>
+
+<footer>
+  <nav><a href="/">↑ Home</a><a href="/practice/script.html">Letters</a><a href="/practice/setup-check.html">Setup check</a></nav>
+  <p>Schedule: box 1 → tomorrow, 2 → 3 days, 3 → 7 days, 4 → 14 days, 5 → 30 days. At most 10 sentences a day, 4 of them new. Falling behind is fine: the oldest come first.</p>
+</footer>
+</main>
+
+<script src="/engine/tamil.js"></script>
+<script src="/engine/db.js"></script>
+<script src="/engine/voice.js"></script>
+<script src="/engine/srs.js"></script>
+<script>
+(async function () {
+  const MAX = 10, MAX_NEW = 4, PAGE = 'daily.html';
+  const S = window.TamilSRS, TS = window.TamilScript, day = S.today();
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const data = await window.TamilDB.data;
+  const bank = data.drills || [];
+  document.getElementById('no-course').hidden = bank.length > 0;
+
+  // --- 00: today's real-life phrases (learner/today.json, written by /tamil-day) ---
+  const t = data.today || {};
+  document.getElementById('today').innerHTML = (t.phrases && t.phrases.length)
+    ? `<p>${esc(t.note || 'Try to use these for real today. Tomorrow, tell your AI teacher what happened.')}</p>` + t.phrases.map(p => `
+      <div class="phrase"><div class="ta-block"><p class="ta">${esc(p.ta)} <button type="button" class="say" data-say="${esc(p.ta)}">listen</button></p>
+        <p class="roman">${esc(TS.romanise(p.ta))}</p><p class="gloss-en">${esc(p.en)}</p></div>
+        ${p.where ? `<span class="where">Where: ${esc(p.where)}</span>` : ''}${p.unverified ? '<p class="unverified">Not yet confirmed by the book or a Tamil speaker.</p>' : ''}</div>`).join('')
+    : '<p class="legend">No phrases for today yet. They come from <code>/tamil-day</code> (it writes <code>learner/today.json</code>).</p>';
+
+  // --- 01: letters due (practice/script.html keeps its own schedule) ---
+  const lrows = await S.loadRows('script.html');
+  const letterIds = new Set(TS.groups().flatMap(g => g.cards.map(c => c.id)));
+  const lstate = S.replay(lrows, letterIds);
+  const ldue = Object.values(lstate).filter(s => s.due <= day).length, lknown = Object.keys(lstate).length;
+  document.getElementById('letters').innerHTML = `<p>${lknown ? `<strong>${ldue}</strong> letter${ldue === 1 ? '' : 's'} due · ${lknown} of ${letterIds.size} started.` : 'Not started yet.'}
+    <a href="/practice/script.html">Open the letters page →</a></p>`;
+
+  // --- 02–04: sentences ---
+  const recall = bank.filter(d => !d.mode), reads = bank.filter(d => d.mode === 'read'), opens = bank.filter(d => d.mode === 'open');
+  const rows = await S.loadRows(PAGE);
+  const ids = new Set(recall.map(d => d.id));
+  const prio = recall.filter(d => d.priority).map(d => d.id).concat(recall.filter(d => !d.priority).map(d => d.id));
+  let state = S.replay(rows, ids);
+  const todays = S.choose(state, prio, day, MAX, MAX_NEW).map(id => recall.find(d => d.id === id));
+  const dayNo = Math.floor(Date.parse(day) / 864e5), pick = arr => arr.length ? arr[dayNo % arr.length] : null;
+  const mk = (d, mode) => `<div class="speak-q" id="${esc(d.id)}" ${mode ? `data-mode="${mode}"` : ''} data-targets="${esc((d.targets || []).join('|'))}"
+    data-prompt-en="${esc(d.en || '')}" ${d.q ? `data-question="${esc(d.q)}"` : ''} ${d.audio ? `data-audio="${esc(d.audio)}"` : ''}
+    ${d.unverified ? 'data-unverified="1"' : ''} ${d.names ? `data-names="${esc(d.names.join('|'))}"` : ''}></div>`;
+  const r = pick(reads), o = pick(opens);
+  document.getElementById('read').innerHTML = r ? mk(r, 'read') : '<p class="legend">No read-aloud items yet.</p>';
+  document.getElementById('recall').innerHTML = todays.length ? todays.map(d => mk(d)).join('')
+    : bank.length ? '<p class="done-msg">Nothing due today. Use a phrase for real instead, or open the latest lesson.</p>' : '<p class="legend">No sentences yet.</p>';
+  document.getElementById('open').innerHTML = o ? mk(o, 'open') : '<p class="legend">No free-speaking prompt yet.</p>';
+
+  // --- stats ---
+  let log = S.dayLog(rows, ids);
+  function streak() { let n = 0, d = log[day] ? day : S.addDays(day, -1); while (log[d]) { n++; d = S.addDays(d, -1); } return n; }
+  function renderStats() {
+    const known = recall.filter(d => state[d.id]);
+    const boxes = [1, 2, 3, 4, 5].map(b => known.filter(d => state[d.id].box === b).length);
+    const L = log[day];
+    document.getElementById('stats').innerHTML = `
+      <div class="stat"><b>${streak()}</b>day streak</div>
+      <div class="stat"><b>${L ? Math.round(L.sum / L.n) + '%' : '–'}</b>today's first-try avg</div>
+      <div class="stat"><b>${todays.length}</b>due today</div>
+      <div class="stat"><b>${known.length}/${recall.length}</b>sentences started</div>
+      <div class="stat"><b>${boxes.join(' · ')}</b>boxes 1→5</div>`;
+    let html = '';
+    for (let i = 20; i >= 0; i--) {
+      const d = S.addDays(day, -i), X = log[d];
+      html += `<span class="day ${X ? 'done' + (X.sum / X.n < 80 ? ' mid' : '') : ''} ${d === day ? 'today' : ''}" title="${d}${X ? ': ' + Math.round(X.sum / X.n) + '% over ' + X.n : ''}"></span>`;
+    }
+    document.getElementById('days').innerHTML = html;
+  }
+  renderStats();
+  document.addEventListener('speak-graded', e => {
+    const d = e.detail; if (d.attempt !== 1 || d.score === null || d.page !== PAGE) return;
+    rows.push({ uid: 'live-' + rows.length, ts: new Date().toISOString(), date: day, page: PAGE, item: d.id, attempt: 1, score: d.score });
+    state = S.replay(rows, ids); log = S.dayLog(rows, ids); renderStats();
+  });
+
+  document.getElementById('copy-progress').addEventListener('click', () => {
+    const lines = [`Tamil daily progress (${day})`, `Streak: ${streak()} days`, ''];
+    Object.keys(log).sort().slice(-14).forEach(d => lines.push(`${d}: ${log[d].n} drills, avg ${Math.round(log[d].sum / log[d].n)}%`));
+    lines.push('', 'Per sentence (box, due, recent scores):');
+    recall.filter(d => state[d.id]).forEach(d => lines.push(`${d.id} box ${state[d.id].box}, due ${state[d.id].due}, ${state[d.id].hist.slice(-4).map(h => h[1]).join('/')}: ${d.en}`));
+    lines.push('', `Letters: ${lknown}/${letterIds.size} started, ${ldue} due.`);
+    lines.push('', 'Please run /tamil-day: update learner/PROGRESS.md and tell me what to focus on.');
+    navigator.clipboard.writeText(lines.join('\n')).then(() => document.getElementById('copied').textContent = 'Copied.');
+  });
+
+  // speak.js builds the drills, so it loads after they exist
+  const sp = document.createElement('script'); sp.src = '/engine/speak.js'; document.body.appendChild(sp);
+})();
+</script>
+</body>
+</html>

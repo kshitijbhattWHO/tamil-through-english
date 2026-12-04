@@ -1,0 +1,17 @@
+# --- Book: your own photos/scans and transcriptions of a book. Copyrighted: never commit. ---
+/book/*
+!/book/README.md
+
+# --- Course: lessons, drills and audio made from the book. Shareable privately, not in this public repo. ---
+/course/*
+!/course/README.md
+
+# --- Learner: your personal mission, notes, records, diary and practice database. ---
+/learner/*
+!/learner/README.md
+
+# OS / editor / Python noise
+.DS_Store
+*:Zone.Identifier
+__pycache__/
+*.pyc

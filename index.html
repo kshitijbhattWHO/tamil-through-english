@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tamil, through English</title>
+<link rel="stylesheet" href="/engine/style.css">
+</head>
+<body>
+<main>
+<p class="kicker">Spoken Tamil · Pondicherry &amp; Auroville</p>
+<h1>Tamil, through English</h1>
+<p class="subtitle">Practise a little every day, use it out there, tell your AI teacher how it went.</p>
+<div id="db-status"></div>
+
+<h2><span class="n">01</span>Every day</h2>
+<ul class="lessons-list">
+  <li><a href="/practice/daily.html"><strong>Daily practice</strong></a>: about 10 minutes of spaced review, plus today's real-life phrases</li>
+  <li><a href="/practice/script.html">Tamil letters</a>: the script, one small group at a time (works without the book)</li>
+  <li><a href="/practice/setup-check.html">Setup check</a>: once per computer (font, Tamil voice, speech-to-text)</li>
+</ul>
+
+<h2><span class="n">02</span>Course lessons</h2>
+<div id="lessons"></div>
+
+<h2><span class="n">03</span>My lessons</h2>
+<div id="mine"></div>
+
+<div class="ask"><strong>Your AI teacher</strong> works in this folder (Claude Code, Codex, or similar).
+  First time: <em>/tamil-setup</em>. Book photos ready: <em>/tamil-book</em>. Every day after practising: <em>/tamil-day</em>.
+  A new lesson: <em>/teach</em>.</div>
+<footer><p>Your practice stays on this computer (<code>learner/</code>). The book and the course made from it are never published (<code>book/</code>, <code>course/</code>).</p></footer>
+</main>
+<script src="/engine/tamil.js"></script>
+<script src="/engine/db.js"></script>
+<script>
+(async function () {
+  const d = await window.TamilDB.data;
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const list = (arr, empty) => arr.length ? '<ul class="lessons-list">' + arr.map(l => `<li><a href="${esc(l.href)}">${esc(l.title)}</a></li>`).join('') + '</ul>' : `<p class="legend">${empty}</p>`;
+  document.getElementById('lessons').innerHTML = list(d.lessons, 'None yet. They are made from the book: put its photos in <code>book/photos/</code> and run <em>/tamil-book</em>.');
+  document.getElementById('mine').innerHTML = list(d.myLessons, 'None yet. Lessons made for your own mistakes appear here.');
+})();
+</script>
+</body>
+</html>

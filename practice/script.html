@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tamil letters</title>
+<link rel="stylesheet" href="/engine/style.css">
+</head>
+<body>
+<main>
+<p class="kicker">Reading · about 5 minutes</p>
+<h1>Tamil letters</h1>
+<p class="subtitle">One small group at a time: first the table, then a quick check, then spaced review.</p>
+<div id="db-status"></div>
+
+<p class="legend">Letters and romanisation: Unicode Tamil block and ISO 15919 (Wikipedia, <a href="https://en.wikipedia.org/wiki/Tamil_script">Tamil script</a>).
+  Romanisation shown: <strong id="scheme"></strong>. How each letter <em>sounds</em> in spoken Tamil comes from your book: the notes under
+  the letters appear once <code>course/script.json</code> has them. Until then, use the listen buttons (if your computer has a Tamil voice) and the book.</p>
+
+<h2><span class="n">01</span>Review: due today</h2>
+<div id="due"></div>
+
+<h2><span class="n">02</span>Next group</h2>
+<div id="next"></div>
+
+<h2><span class="n">03</span>All groups</h2>
+<div id="all"></div>
+
+<div id="speak-summary"></div>
+<footer><nav><a href="/">↑ Home</a><a href="/practice/daily.html">Daily practice</a></nav>
+  <p>A card you know shows the romanisation and asks for the letter. One you're still learning shows the letter and asks for the sound.
+     Up to 15 review cards a day. A new group opens only when you ask for it.</p></footer>
+</main>
+
+<script src="/engine/tamil.js"></script>
+<script src="/engine/db.js"></script>
+<script src="/engine/voice.js"></script>
+<script src="/engine/srs.js"></script>
+<script>
+(async function () {
+  const PAGE = 'script.html', MAX_DUE = 15;
+  const S = window.TamilSRS, TS = window.TamilScript, day = S.today();
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const data = await window.TamilDB.data;
+  const notes = (data.script && data.script.notes) || {};
+  document.getElementById('scheme').textContent = TS.schemeName();
+  const groups = TS.groups(), cards = groups.flatMap(g => g.cards.map(c => ({ ...c, group: g.id })));
+  const byId = Object.fromEntries(cards.map(c => [c.id, c]));
+  const ids = new Set(cards.map(c => c.id));
+  const rows = await S.loadRows(PAGE);
+  const state = S.replay(rows, ids);
+  const roman = c => TS.romanise(c.ta);
+  const results = [];
+  window.tamilExtraResults = () => results.map(r => `[letters · ${r.score}%] ${r.ta} (${r.want}) — picked ${r.got}`);
+
+  // deterministic shuffle per card per day
+  function seeded(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; }
+  function options(c, field) {
+    const rnd = seeded(c.id + day + field), pool = cards.filter(x => x.group === c.group && x.id !== c.id);
+    const wide = pool.length >= 3 ? pool : cards.filter(x => x.kind === c.kind && x.id !== c.id);
+    // a course scheme can merge sounds (ந ன ண all "n"): never offer a distractor with the same label as the answer or another option
+    const label = x => field === 'ta' ? x.ta : roman(x), used = new Set([label(c)]);
+    const pick = [];
+    while (pick.length < 3 && wide.length) { const x = wide.splice(Math.floor(rnd() * wide.length), 1)[0]; if (!used.has(label(x))) { used.add(label(x)); pick.push(x); } }
+    const all = pick.concat(c);
+    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+    return all;
+  }
+  const cellHtml = c => `<div class="cell"><span class="ta">${esc(c.ta)}</span><span class="roman">${esc(roman(c))}</span>${notes[c.ta] ? `<span class="note">${esc(notes[c.ta])}</span>` : ''}
+    <button type="button" class="say" data-say="${esc(c.ta)}" title="listen">▸</button></div>`;
+  const table = g => `<div class="letter-table">${g.cards.map(cellHtml).join('')}</div>`;
+
+  function cardHtml(c) {
+    const known = state[c.id] && state[c.id].box >= 2;      // known: produce the letter from the sound
+    const opts = options(c, known ? 'ta' : 'roman');
+    return `<div class="q letter-card" data-id="${c.id}" data-dir="${known ? 'ta' : 'roman'}">
+      ${known ? `<p class="q-prompt">Which letter is <strong class="roman" style="font-size:1.4rem">${esc(roman(c))}</strong>?</p>`
+              : `<p class="q-prompt">How do you read this?</p><p class="big">${esc(c.ta)}</p>`}
+      <div class="opts">${opts.map(o => `<button type="button" data-id="${o.id}" class="${known ? 'ta' : ''}" ${known ? 'style="font-size:1.5rem;font-family:var(--tamil)"' : ''}>${esc(known ? o.ta : roman(o))}</button>`).join('')}</div>
+      <p class="fb"></p></div>`;
+  }
+  function wire(root) {
+    root.querySelectorAll('.letter-card').forEach(q => {
+      const c = byId[q.dataset.id]; let tries = 0, done = false;
+      q.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => {
+        if (done) return; tries++;
+        const ok = b.dataset.id === c.id, fb = q.querySelector('.fb');
+        if (tries === 1) {
+          const got = byId[b.dataset.id];
+          results.push({ ta: c.ta, want: roman(c), got: q.dataset.dir === 'ta' ? got.ta : roman(got), score: ok ? 100 : 0 });
+          document.dispatchEvent(new CustomEvent('speak-graded', { detail: { id: c.id, score: ok ? 100 : 0, attempt: 1,
+            heard: b.textContent, target: c.ta, page: PAGE, mode: 'letter-' + q.dataset.dir, prompt: q.dataset.dir === 'ta' ? roman(c) : c.ta } }));
+        }
+        if (ok) { done = true; b.classList.add('right'); q.querySelectorAll('.opts button').forEach(x => x.disabled = true);
+          fb.className = 'fb right'; fb.innerHTML = `${tries === 1 ? 'Right' : 'Right now'}: <span class="ta" style="font-size:1.3rem">${esc(c.ta)}</span> = ${esc(roman(c))}`;
+          window.TamilVoice.speak(c.ta); }
+        else { b.classList.add('wrong'); b.disabled = true; fb.className = 'fb wrong'; fb.textContent = 'Not that one. Try again.'; }
+      }));
+    });
+  }
+
+  // 01 due
+  const due = S.choose(state, cards.map(c => c.id).filter(id => state[id]), day, MAX_DUE, 0).map(id => byId[id]);
+  const dueEl = document.getElementById('due');
+  dueEl.innerHTML = due.length ? due.map(cardHtml).join('') : `<p class="done-msg">${Object.keys(state).length ? 'No letters due today.' : 'Nothing to review yet: start with the first group below.'}</p>`;
+  wire(dueEl);
+
+  // 02 next group: the first one with a card never tried
+  const started = g => g.cards.some(c => state[c.id]);
+  const next = groups.find(g => g.cards.some(c => !state[c.id]));
+  const nextEl = document.getElementById('next');
+  if (!next) nextEl.innerHTML = '<p class="done-msg">Every group started. Keep up the reviews.</p>';
+  else {
+    const fresh = next.cards.filter(c => !state[c.id]);
+    nextEl.innerHTML = `<p class="group-head"><strong>${esc(next.title)}</strong>${started(next) ? ' (continue)' : ''}</p>
+      <p>Look at the table. Say each letter aloud. Then check yourself.</p>${table(next)}
+      <p><button type="button" class="btn" id="quiz-me">I've read the table: check me on ${fresh.length} letters</button></p><div id="next-cards"></div>`;
+    document.getElementById('quiz-me').addEventListener('click', e => {
+      e.target.disabled = true;
+      const el = document.getElementById('next-cards'); el.innerHTML = fresh.map(cardHtml).join(''); wire(el);
+    });
+  }
+
+  // 03 all groups (reference)
+  document.getElementById('all').innerHTML = groups.map(g => `<details><summary>${esc(g.title)} · ${g.cards.filter(c => state[c.id]).length}/${g.cards.length} started</summary>${table(g)}</details>`).join('');
+})();
+</script>
+</body>
+</html>
