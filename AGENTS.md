@@ -57,9 +57,22 @@ the book's spelling. Always use one scheme consistently in a learner's materials
 - `/tamil-book`: turns photos or a PDF of the source book (checking the PDF's text against the page images) into a page map and study notes (`book/pages/`, `book/notes/`; not a copy of the book), then `course/` (resources, syllabus, drills).
 - `/tamil-day`: the daily report. Reads pasted results and the learner's real-life notes, updates records, sets tomorrow.
 - `/teach`: write a lesson (layout notes at the top of `.agents/skills/teach/SKILL.md`).
+- `/to-questionnaire`: turn open questions (for example the queries a Tamil speaker must settle) into a sheet for one person to fill in.
+- `/handoff`: write up a long session so the next one can continue.
+- `tdd`, `diagnosing-bugs`: for work on the engine itself, not for learners.
+
+The last five are copies from other projects (`.agents/skills/THIRD-PARTY.md`); nothing needs installing.
 
 If a skill isn't offered by your tool (or can't be invoked by name), read `.agents/skills/<name>/SKILL.md` and follow it.
 "Run /tamil-book", "do the tamil-day" and similar plain requests mean the same thing.
+
+## What to work on, and git
+- Open work lives in this repository's GitHub issues. Start a session by reading the pinned issue "Roadmap: what to
+  work on next" (`gh issue list`). New work gets an issue first. Issues are public: no book text, no learner
+  details, no keys.
+- One branch and one pull request per issue. In Claude Code a hook (`.claude/hooks/block-dangerous-git.py`) stops
+  the agent from pushing, hard-resetting, cleaning or force-deleting branches: the person runs those. Other tools
+  have no such hook, so follow the same rule yourself: never push without being asked.
 
 ## Running it
 `python3 serve.py` serves the pages at http://127.0.0.1:8770 (`--start` runs it in the background, `--stop` stops it,
