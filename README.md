@@ -7,7 +7,7 @@ AI teacher (Claude Code, Codex, or similar) that keeps your records and builds t
 **Status:** pilot. Two learners are testing it for a year before it's offered more widely. Things will change.
 
 ## How it works
-- **The book is the source.** The course is built from a spoken-Tamil book you own (photos or PDF → transcription →
+- **The book is the source.** The course is built from a spoken-Tamil book you own (photos or PDF → study notes →
   lessons and drills). The AI teacher is told never to teach Tamil from memory, and to mark anything it can't source
   as *unverified*. The book and everything made from it stay on your computer (`book/`, `course/` are gitignored).
 - **Daily loop:** `practice/daily.html` (spaced review, about 10 sentences a day) → real life → `/tamil-day`.

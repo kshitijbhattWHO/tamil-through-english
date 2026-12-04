@@ -31,12 +31,30 @@ and `course/` (both gitignored). Never put book text, examples or tables into `e
      the text layer, checked against the image. Record the result of the check in `index.md`.
   4. No text layer at all (scanned pages): render to images and read them like photos.
 
-## 1. Transcribe, page by page (`book/pages/pNNN.md`)
+## 1. Read the book: notes, not a copy (`book/notes/`)
+**Do not make a full verbatim copy of a copyrighted book**, even in a private folder. Transcribe **one** page in
+full (`book/pages/pNNN.md`, rules below) so the learner can check how accurately you read the print. After their
+OK, write **study notes in your own words**, one file per lesson or section (`book/notes/L01.md` …): what is on
+which page, what the section teaches, which words and short phrases the course will quote (each with its page),
+and print oddities. The course then quotes only the short everyday phrases it drills, each cited to its page; the
+learner reads the full text in their own copy. Before a line goes into the drills, re-read it from the page at
+150 dpi or more. Queries work the same way as below.
+
+### The sample page (`book/pages/pNNN.md`)
 For each page, read the image (photo or rendered PDF page) and write a faithful transcription: headings, tables
 (as Markdown tables), Tamil script exactly as printed, the book's own romanisation exactly as printed, and the English. Mark anything you
 can't read with certainty as `[?…?]`. **Never guess Tamil.** A wrong letter here becomes a wrong lesson. Collect the
 unclear spots in `book/pages/QUERIES.md` (page, line, what's unclear) for the learner to check against the paper book.
 Work in batches of about 5 pages and show the learner one finished page early, so they can check the quality.
+
+### Books with no Tamil script
+Some books print Tamil in Latin letters only. Keep the printed spelling as the thing the learner sees: put it in
+`roman` in `course/gloss.json` (`docs/DATA.md`). Audio and speech recognition need Tamil letters, so add them as
+`targets`, mark every such drill `"unverified": "script"`, and check your letters against the printed spelling
+sound by sound (a small script that maps both to sound classes; keep dental and retroflex apart). Where your
+letters and the printed spelling disagree, hold the item back for a Tamil speaker instead of drilling it. Use the
+book's spoken forms, not written-language ones. If one word is spelt several ways, use the spelling of the
+lesson's own vocabulary list or table and record the rule in `course/RESOURCES.md`.
 
 ## 2. What kind of book is it?
 Write `course/RESOURCES.md` (format: `.agents/skills/teach/RESOURCES-FORMAT.md`). The book is the primary source:
@@ -64,7 +82,7 @@ appear under the letters on the script page. Only what the book says, with the p
   (the schedule is keyed on it).
 - `course/gloss.json`: an English meaning for **every** Tamil target and question, with `parts` (word by word) where the
   book gives them.
-- `course/benchmark.md`: the fixed monthly check, 40 items from across the **whole** book (not only the first
+- `course/benchmark.md` (write it only once the whole book has been read): the fixed monthly check, 40 items from across the **whole** book (not only the first
   sections): 10 read (Tamil script → say it), 10 understand (hear → meaning), 10 say (English → Tamil), 10 numbers
   and prices. Say how each is scored. It must never change once a learner has used it; if it must, version it
   (`benchmark-v2.md`) and say so in `learner/PROGRESS.md`.

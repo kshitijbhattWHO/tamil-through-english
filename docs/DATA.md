@@ -16,6 +16,8 @@ All course and learner data is plain JSON or Markdown, written by the AI teacher
 - `id` is the schedule key: never reuse or renumber one.
 - No `mode` = recall (English shown, Tamil hidden). `read` = read aloud. `open` = free answer, not graded.
 - `unverified`: not from the book or a native speaker. The page shows a warning.
+  `"unverified": "script"`: the book prints the sentence in Latin letters only, and the Tamil letters in `targets`
+  were added so that audio and speech recognition can work. The page says that only the letters are unconfirmed.
 - `priority`: new item jumps the queue (e.g. a phrase needed in real life this week).
 - `names`: words that count as right whatever is heard (people's or place names), e.g. `["Auroville"]`.
 - `audio`: a URL to a real recording, e.g. `/course/audio/book-track-03.mp3`.
@@ -26,9 +28,17 @@ All course and learner data is plain JSON or Markdown, written by the AI teacher
 ```
 Every Tamil target and question needs an entry. The pages warn in the console when one is missing.
 
+Optional `"roman"`: the sentence or word **in Latin letters exactly as the book prints it**. Books that romanise
+by sound can't be reproduced from a letter table, so when `roman` is given the pages show it instead of the
+automatic romanisation (whole sentences first, then word by word). A part can carry it as a third element:
+`["<Tamil word>", "meaning", "<as printed>"]`. Optional `"source"`: `"book p. N"`.
+
 ## `course/romanisation.json`: the book's spelling (optional)
 `{ "name": "Language Lab scheme", "units": { "ḻ": "zh", "ā": "aa" } }`. Keys are ISO 15919 units from
 `engine/tamil.js`. Only the differences.
+
+Optional sound key, shown folded on every page as "How to say these spellings" (open on the first visit):
+`"key": [["u", "as in good"], …]`, `"keyNote": "…"`, `"keySource": "book p. N"`. Only what the book says.
 
 ## `course/script.json`: sound notes for the letters page (optional)
 `{ "notes": { "ழ": "short note (book p. 2)" } }`
@@ -38,7 +48,7 @@ Every Tamil target and question needs an entry. The pages warn in the console wh
 
 ## `learner/today.json`: today's real-life phrases (written by `/tamil-day`)
 ```json
-{ "date": "2026-12-05", "note": "…", "phrases": [ { "ta": "<Tamil>", "en": "…", "where": "at the shop", "source": "book p. 12", "unverified": false } ] }
+{ "date": "2026-12-05", "note": "…", "phrases": [ { "ta": "<Tamil>", "en": "…", "where": "at the shop", "source": "book p. 12", "unverified": false, "roman": "<optional: as printed>" } ] }
 ```
 
 ## `learner/practice.sqlite3`: every attempt

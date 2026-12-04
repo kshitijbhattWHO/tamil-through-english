@@ -1,6 +1,6 @@
 # book/ (never committed)
 
-Your own photos or scans of the source book, and their page-by-page transcription. Copyrighted: git ignores
+Your own photos or scans of the source book, a page map with one sample page transcribed (`pages/`), and study notes in the teacher's own words (`notes/`). The book is not copied out in full. Copyrighted: git ignores
 everything here except this file.
 
 - `photos/`: put the page photos here (any names; JPG, PNG, HEIC or PDF).

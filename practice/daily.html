@@ -78,7 +78,7 @@
     ? `<p>${esc(t.note || 'Try to use these for real today. Tomorrow, tell your AI teacher what happened.')}</p>` + t.phrases.map(p => `
       <div class="phrase"><div class="ta-block"><p class="ta">${esc(p.ta)} <button type="button" class="say" data-say="${esc(p.ta)}">listen</button></p>
         <p class="roman">${esc(TS.romanise(p.ta))}</p><p class="gloss-en">${esc(p.en)}</p></div>
-        ${p.where ? `<span class="where">Where: ${esc(p.where)}</span>` : ''}${p.unverified ? '<p class="unverified">Not yet confirmed by the book or a Tamil speaker.</p>' : ''}</div>`).join('')
+        ${p.where ? `<span class="where">Where: ${esc(p.where)}</span>` : ''}${p.unverified === 'script' ? '<p class="unverified">Latin spelling from the book; the Tamil letters are not yet checked by a Tamil speaker.</p>' : p.unverified ? '<p class="unverified">Not yet confirmed by the book or a Tamil speaker.</p>' : ''}</div>`).join('')
     : '<p class="legend">No phrases for today yet. They come from <code>/tamil-day</code> (it writes <code>learner/today.json</code>).</p>';
 
   // --- 01: letters due (practice/script.html keeps its own schedule) ---
@@ -99,7 +99,7 @@
   const dayNo = Math.floor(Date.parse(day) / 864e5), pick = arr => arr.length ? arr[dayNo % arr.length] : null;
   const mk = (d, mode) => `<div class="speak-q" id="${esc(d.id)}" ${mode ? `data-mode="${mode}"` : ''} data-targets="${esc((d.targets || []).join('|'))}"
     data-prompt-en="${esc(d.en || '')}" ${d.q ? `data-question="${esc(d.q)}"` : ''} ${d.audio ? `data-audio="${esc(d.audio)}"` : ''}
-    ${d.unverified ? 'data-unverified="1"' : ''} ${d.names ? `data-names="${esc(d.names.join('|'))}"` : ''}></div>`;
+    ${d.unverified ? `data-unverified="${d.unverified === 'script' ? 'script' : '1'}"` : ''} ${d.names ? `data-names="${esc(d.names.join('|'))}"` : ''}></div>`;
   const r = pick(reads), o = pick(opens);
   document.getElementById('read').innerHTML = r ? mk(r, 'read') : '<p class="legend">No read-aloud items yet.</p>';
   document.getElementById('recall').innerHTML = todays.length ? todays.map(d => mk(d)).join('')

@@ -10,9 +10,15 @@
  * Each key is an ISO 15919 unit from the tables below (a vowel or a consonant), the value is the book's spelling.
  * Call TamilScript.setScheme(json) once (engine/db.js does it from /api/data) and every page uses it.
  *
+ * Printed spellings. A book that writes Tamil in Latin letters spells by sound, which no letter-by-letter table can
+ * reproduce (one Tamil letter, several sounds). So a course can also give the printed spelling of a whole word or
+ * sentence ("roman" in course/gloss.json). setSpellings({ "<Tamil text>": "<spelling as printed>" }) registers them;
+ * romanise() then returns the printed spelling for a known sentence, or word by word for known words, and only
+ * falls back to the letter table for the rest.
+ *
  * API: window.TamilScript = {
  *   VOWELS, CONSONANTS, GRANTHA, AYTAM, SIGNS, PULLI,
- *   isTamil(text), romanise(text, {iso}), key(word), fold(key), groups(), setScheme(json), schemeName()
+ *   isTamil(text), romanise(text, {iso}), key(word), fold(key), groups(), setScheme(json), setSpellings(map), schemeName()
  * }
  */
 (function () {
@@ -39,10 +45,30 @@
     name = (json && json.name) || (Object.keys(units).length ? 'course scheme' : 'ISO 15919');
   }
 
+  // printed spellings: whole texts and single words, keyed by NFC text with single spaces and no edge punctuation
+  let spell = new Map();
+  const EDGE = /^[\s.,!?;:"'()\[\]…–—-]+|[\s.,!?;:"'()\[\]…–—-]+$/g;
+  const sk = t => String(t || '').normalize('NFC').replace(/\s+/g, ' ').replace(EDGE, '');
+  function setSpellings(map) {
+    spell = new Map();
+    Object.entries(map || {}).forEach(([t, r]) => { if (t && typeof r === 'string' && r) spell.set(sk(t), r); });
+  }
+
   const isTamil = s => /[஀-௿]/.test(String(s || ''));
 
   // Tamil script -> Latin. Non-Tamil characters pass through unchanged. {iso: true} ignores the course scheme.
   function romanise(text, opts) {
+    if (!(opts && opts.iso) && spell.size && !(opts && opts.letters)) {
+      const whole = spell.get(sk(text));
+      if (whole !== undefined) return whole;
+      const parts = String(text || '').split(/(\s+)/);
+      if (parts.some(w => spell.has(sk(w)))) return parts.map(w => {
+        const k = sk(w), hit = k && spell.get(k);
+        if (!hit) return romanise(w, { letters: true });
+        const at = w.normalize('NFC').indexOf(k);            // keep the punctuation around the word
+        return w.normalize('NFC').slice(0, at) + hit + w.normalize('NFC').slice(at + k.length);
+      }).join('');
+    }
     const map = opts && opts.iso ? (x => x) : u;
     const s = String(text || '').normalize('NFC').replace(/ௌ/g, 'ௌ').replace(/ௌ/g, 'ௌ');
     let out = '';
@@ -90,6 +116,6 @@
     return g;
   }
 
-  window.TamilScript = { VOWELS, CONSONANTS, GRANTHA, AYTAM, SIGNS, PULLI, isTamil, romanise, key, fold, groups, setScheme,
+  window.TamilScript = { VOWELS, CONSONANTS, GRANTHA, AYTAM, SIGNS, PULLI, isTamil, romanise, key, fold, groups, setScheme, setSpellings,
     schemeName: () => name };
 })();

@@ -185,6 +185,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def static(self, path):
         rel = unquote(path).lstrip('/') or 'index.html'
+        if rel == 'favicon.ico':                 # browsers always ask; an empty answer keeps the console clean
+            self.send_response(204); self.end_headers(); return
         if rel.endswith('/'):
             rel += 'index.html'
         if (not any(rel == s or (s.endswith('/') and rel.startswith(s)) for s in SERVED)
