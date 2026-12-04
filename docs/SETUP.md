@@ -20,8 +20,22 @@ Mode on), or Claude Code won't see the skills in `.claude/skills/`. Other tools 
 ```sh
 python3 serve.py
 ```
-It opens http://127.0.0.1:8770 (on WSL it only prints the address: open it in your Windows browser, which has the Windows voices). Keep the terminal open while practising (Ctrl+C stops it). Your attempts are saved in
+It opens http://127.0.0.1:8770 (on WSL it only prints the address: open it in your Windows browser, which has the Windows voices). Your attempts are saved in
 `learner/practice.sqlite3` on this computer only.
+
+**Starting and stopping.** Run these in the `tamil` folder:
+
+| You want to | Do this |
+|---|---|
+| Start it and keep the terminal | `python3 serve.py` (stop with Ctrl+C in that terminal) |
+| Start it in the background, so the terminal can be closed | `python3 serve.py --start` |
+| Stop it | `python3 serve.py --stop`, or the **Stop the practice server** button at the bottom of the home page |
+| See whether it is running | `python3 serve.py --status` |
+
+On WSL keep one WSL window open after `--start`: Windows may shut WSL down, and the server with it, when the
+last one closes. Closing the browser tab does not stop the server; it is small and can stay on, but it stops when the computer
+restarts. If the page says it cannot reach the server, start it again. On Windows without WSL, type `python`
+instead of `python3` if that is how Python is installed.
 
 ## 3. Start your AI teacher in this folder
 - **Claude Code:** `claude` in the `tamil` folder. It reads `CLAUDE.md` → `AGENTS.md`.
@@ -57,3 +71,18 @@ Keep `learner/` separate.
   set the language to Tamil, and turn post-processing off. Then try the speech-to-text part of Setup check.
   Recognisers are weak on colloquial Tamil, so self-marking stays the default; switch only if the check scores 80%+.
   Which Whisper size runs well on which computer is not tested yet: start with the largest Handy offers, and step down if it's slow.
+
+## Keeping private things private (do this once per clone)
+This repository is public; your book, course, notes and any keys are not. Turn the leak guard on:
+```sh
+git config core.hooksPath scripts/hooks
+```
+From then on every commit and push is checked (`scripts/check-leaks.py`): nothing from `book/`, `course/` or
+`learner/`, no keys, tokens or passwords, no home-folder paths or e-mail addresses, no sentences from your book, no
+PDFs, photos, audio, models or databases. To have it also catch your own name, employer or a licence number, list
+them one per line in `.git/info/leak-words`; that file lives only on your computer and is never committed.
+
+- Log in to services with their own tools (`hf auth login`, `gh auth login`). Never paste a key into a file here.
+- Check everything already tracked: `python3 scripts/check-leaks.py --tree`; the whole history: `--history`.
+- If a secret is ever pushed, deleting it in a later commit is not enough: revoke the key at the service first.
+

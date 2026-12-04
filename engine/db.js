@@ -1,7 +1,7 @@
 /* Tamil practice: database + course-data client (talks to serve.py on the same origin).
  *
  * Load after tamil.js and before speak.js / quiz.js. It:
- *  - loads course and learner data once (GET /api/data) and applies the course romanisation scheme;
+ *  - loads course and learner data once (GET /api/data) and applies the course romanisation scheme and printed spellings;
  *  - saves every graded attempt (document event 'speak-graded', fired by speak.js, quiz.js, script.js);
  *  - if the server is off (or the page was opened as a file), keeps attempts in this browser
  *    (localStorage 'tamil:db-queue') and sends them the next time a page loads with the server on.
@@ -29,7 +29,7 @@
     } finally { clearTimeout(t); }
   }
 
-  let on = false, sending = null, health = null, box = null;
+  let on = false, sending = null, health = null, box = null, data = null;
   async function flush() {
     if (sending) return sending;
     sending = (async () => {
@@ -53,7 +53,21 @@
       : `<strong>The practice server is off.</strong> In a terminal, in the Tamil folder: <code>python3 serve.py</code>, then open ` +
         `<a href="http://127.0.0.1:8770/">127.0.0.1:8770</a>. You can still practise: ${n ? n + ' attempt(s) are' : 'attempts are'} kept in this browser until then.`;
   }
+  // "How to say these spellings": the course's own sound key (romanisation.json "key"), on every page, folded away
+  async function mountKey() {
+    const r = (await data).romanisation || {};
+    if (!Array.isArray(r.key) || !r.key.length || document.getElementById('sound-key')) return;
+    const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const el = document.createElement('details'); el.id = 'sound-key'; el.className = 'sound-key';
+    if (!localStorage.getItem('tamil:key-seen')) { el.open = true; localStorage.setItem('tamil:key-seen', '1'); }
+    el.innerHTML = `<summary>How to say these spellings</summary>${r.keyNote ? `<p>${esc(r.keyNote)}</p>` : ''}
+      <div class="key-grid">${r.key.map(([a, b]) => `<span><b class="roman">${esc(a)}</b> ${esc(b)}</span>`).join('')}</div>
+      ${r.keySource ? `<p class="legend">Source: ${esc(r.keySource)}</p>` : ''}`;
+    const at = document.getElementById('db-status') || document.querySelector('main > h1');
+    if (at) at.after(el);
+  }
   function mount() {
+    mountKey();
     box = document.getElementById('db-status');
     if (!box) { const first = document.querySelector('main > h1'); if (first) { box = document.createElement('div'); box.id = 'db-status'; first.after(box); } }
     render();
@@ -65,10 +79,20 @@
     render(); return on ? health : null;
   })();
 
-  const data = (async () => {
+  data = (async () => {
     let d = EMPTY;
     try { d = Object.assign({}, EMPTY, await call('/api/data', {}, 4000)); } catch (e) {}
-    if (window.TamilScript) window.TamilScript.setScheme(d.romanisation);
+    if (window.TamilScript) {
+      window.TamilScript.setScheme(d.romanisation);
+      // printed spellings: "roman" on a gloss entry, a third element in its parts, "roman" on today's phrases
+      const sp = {};
+      Object.entries(d.gloss || {}).forEach(([t, g]) => {
+        if (g && g.roman) sp[t] = g.roman;
+        (g && g.parts || []).forEach(p => { if (p[2] && !sp[p[0]]) sp[p[0]] = p[2]; });
+      });
+      ((d.today || {}).phrases || []).forEach(p => { if (p.ta && p.roman) sp[p.ta] = p.roman; });
+      window.TamilScript.setSpellings(sp);
+    }
     (d.errors || []).forEach(e => console.warn('[data] ' + e));
     return d;
   })();

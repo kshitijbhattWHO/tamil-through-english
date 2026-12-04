@@ -1,0 +1,14 @@
+name: leak check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  leaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/check-leaks.py --tree
+      - run: python3 scripts/check-leaks.py --history

@@ -29,6 +29,25 @@
 <div class="ask"><strong>Your AI teacher</strong> works in this folder (Claude Code, Codex, or similar).
   First time: <em>/tamil-setup</em>. Book photos ready: <em>/tamil-book</em>. Every day after practising: <em>/tamil-day</em>.
   A new lesson: <em>/teach</em>.</div>
+<section id="server-box">
+  <p><strong>Finished for today?</strong> You can just close this tab: the practice server is small and can stay on.
+  To switch it off, use this button, or run <code>python3 serve.py --stop</code> in a terminal.
+  To start it again: <code>python3 serve.py</code> (or <code>python3 serve.py --start</code> to run it in the background).</p>
+  <p><button type="button" id="stop-server">Stop the practice server</button> <span id="stop-msg" role="status"></span></p>
+</section>
+<script>
+document.getElementById('stop-server').addEventListener('click', async function () {
+  const msg = document.getElementById('stop-msg');
+  try {
+    const r = await fetch('/api/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    if (!r.ok) throw new Error(r.status);
+    this.disabled = true;
+    msg.textContent = 'Stopped. Your attempts are saved. To start again: python3 serve.py';
+  } catch (e) {
+    msg.textContent = 'The server did not answer; it may already be stopped.';
+  }
+});
+</script>
 <footer><p>Your practice stays on this computer (<code>learner/</code>). The book and the course made from it are never published (<code>book/</code>, <code>course/</code>).</p></footer>
 </main>
 <script src="/engine/tamil.js"></script>

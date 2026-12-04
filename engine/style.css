@@ -183,3 +183,10 @@ body.ref h2 { margin-top: 1.6rem; }
 .check h3 { margin: 0 0 .3rem; font-family: var(--sans); font-size: 1rem; }
 .check .state { font-weight: 600; } .check .state.good { color: var(--ok); } .check .state.bad { color: var(--bad); } .check .state.meh { color: var(--warn); }
 .lessons-list li { margin: .3rem 0; }
+
+/* sound key (course/romanisation.json "key") */
+.sound-key { font-family: var(--sans); font-size: .85rem; background: #f4f1ea; border-radius: 6px; padding: .5rem .9rem; margin: .8rem 0; }
+.sound-key summary { cursor: pointer; font-weight: 600; }
+.sound-key .key-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .15rem 1rem; margin: .5rem 0; }
+.sound-key .key-grid b { display: inline-block; min-width: 1.6rem; }
+@media print { .sound-key { display: none; } }

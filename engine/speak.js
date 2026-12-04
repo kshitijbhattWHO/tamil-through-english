@@ -8,7 +8,8 @@
  *     data-question="..." data-prompt-en="hint" data-targets="..."
  *   Open answer (no grade; copy it to your AI teacher):  data-mode="open" data-prompt-en="..."
  *   Optional: data-audio="/course/audio/x.mp3" (a native recording), data-unverified="1" (not yet confirmed by the
- *   book or a native speaker: shown with a warning), data-names="Name1|Name2" (any word counts in a name's slot).
+ *   book or a native speaker: shown with a warning; "script" = the book prints Latin letters only and the Tamil
+ *   letters were added, so only those are unconfirmed), data-names="Name1|Name2" (any word counts in a name's slot).
  *
  * Two ways to grade, chosen per browser with the switch above the first drill (localStorage 'tamil:grading'):
  *   self (default)  Say it aloud, press "Show", listen to the model, mark yourself: right 100 · nearly 75 · not yet 40.
@@ -72,7 +73,18 @@
     const T = tokens(target, names), ops = align(T, tokens(heard, new Set()));
     let pts = 0, extra = 0;
     ops.forEach(o => { if (o.op === 'ok') pts += 1; else if (o.op === 'close') pts += 0.5; else if (o.op === 'extra') extra++; });
-    return { score: Math.max(0, Math.round(100 * (pts - 0.5 * extra) / Math.max(T.length, 1))), ops };
+    let score = Math.max(0, Math.round(100 * (pts - 0.5 * extra) / Math.max(T.length, 1)));
+    // Recognisers often join or split words (and spoken Tamil runs them together). If the two are the same once
+    // the spaces are taken out, the words were all there: full marks, or 90 when only long vowels / dots differ.
+    const joinT = T.filter(t => !t.name).map(t => t.k).join('');
+    if (score < 100 && joinT && !T.some(t => t.name)) {
+      const hk = tokens(heard, new Set()).map(h => h.k).join('');
+      const nH = tokens(heard, new Set()).length;
+      if (hk === joinT) score = 100; else if (nH !== T.length && TS.fold(hk) === TS.fold(joinT)) score = Math.max(score, 90);
+      const joined = hk === joinT || (nH !== T.length && TS.fold(hk) === TS.fold(joinT));
+      if (joined) return { score, ops: T.map(t => ({ op: 'ok', t: t.d })), joined: true };
+    }
+    return { score, ops };
   }
   const renderDiff = ops => ops.map(o =>
     o.op === 'ok' ? `<span class="w ok">${esc(o.t)}</span>`
@@ -124,7 +136,9 @@
     const logPrompt = question ? `Q: ${question}${promptEn ? ' (' + promptEn + ')' : ''}` : (promptEn || targets[0] || '');
     const gm = gradingMode();
     q.classList.add('q'); q.dataset.speakId = id;
-    const warn = q.dataset.unverified ? `<p class="unverified">Not yet confirmed by the book or a Tamil speaker. Check it before you rely on it.</p>` : '';
+    const warn = q.dataset.unverified === 'script'
+      ? `<p class="unverified">The Latin spelling and the meaning are from the book. The Tamil letters (and any audio made from them) were added by the AI teacher and are not yet checked by a Tamil speaker.</p>`
+      : q.dataset.unverified ? `<p class="unverified">Not yet confirmed by the book or a Tamil speaker. Check it before you rely on it.</p>` : '';
     const promptHtml = mode === 'read' ? `<span class="lead">Read aloud:</span>${tamilBlock(targets[0])}`
       : question ? `<span class="lead">Answer in Tamil:</span>${tamilBlock(question)}<button type="button" class="say" data-say="${esc(question)}">listen to the question</button>${promptEn ? ` <span class="hint">(${esc(promptEn)})</span>` : ''}`
       : mode === 'open' ? `<span class="lead">Say it, then write what you said:</span> <strong>${esc(promptEn)}</strong>`

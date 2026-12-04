@@ -15,12 +15,17 @@ There is no class. The loop is **daily life**:
 | Folder | What | In git? |
 |---|---|---|
 | `engine/`, `practice/`, `scripts/`, `serve.py`, `.agents/skills/` | The public engine: grader, quiz, scheduler, pages, skills | **Yes** (public) |
-| `book/` | The learner's own photos or PDF of the source book, and their transcription | **Never** (copyrighted) |
+| `book/` | The learner's own photos or PDF of the source book, one sample page transcribed, and study notes on the rest | **Never** (copyrighted) |
 | `course/` | Everything made from the book: `RESOURCES.md`, lessons, reference sheets, `drills.json`, `gloss.json`, audio | **Never in this repo.** Same for every learner with the book; may be shared privately |
 | `learner/` | One person's `MISSION.md`, `NOTES.md`, `PROGRESS.md`, `learning-records/`, `diary/`, personal lessons, practice database | **Never** (personal) |
 
 - Never write book content, a learner's name or personal details into a versioned file. Before any commit, run
   `git status` and check that nothing from `book/`, `course/` or `learner/` is staged.
+- **Leak guard.** `scripts/check-leaks.py` stops a commit or push that contains anything from `book/`, `course/` or
+  `learner/`, keys or tokens, home-folder paths, e-mail addresses, book sentences, or media and model files. It runs
+  as a git hook once `git config core.hooksPath scripts/hooks` has been run in the clone (do this at setup), and
+  again on GitHub for every push. Never bypass it with `--no-verify`; never put a key, token, password or licence
+  in any file of this repo, versioned or not: they belong in the tool's own login store or the environment.
 - Never edit `engine/` to hold course content. If the engine needs a feature, build it generically.
 
 ## Teaching rules (learned the hard way in an earlier Catalan course; keep them)
@@ -49,7 +54,7 @@ the book's spelling. Always use one scheme consistently in a learner's materials
 
 ## Skills
 - `/tamil-setup`: first run for a new learner. Creates `learner/` from `templates/`, asks about their mission, and runs the setup check.
-- `/tamil-book`: turns photos or a PDF of the source book (checking the PDF's text against the page images) into `book/pages/` transcriptions, then `course/` (resources, syllabus, drills).
+- `/tamil-book`: turns photos or a PDF of the source book (checking the PDF's text against the page images) into a page map and study notes (`book/pages/`, `book/notes/`; not a copy of the book), then `course/` (resources, syllabus, drills).
 - `/tamil-day`: the daily report. Reads pasted results and the learner's real-life notes, updates records, sets tomorrow.
 - `/teach`: write a lesson (layout notes at the top of `.agents/skills/teach/SKILL.md`).
 
@@ -57,7 +62,8 @@ If a skill isn't offered by your tool (or can't be invoked by name), read `.agen
 "Run /tamil-book", "do the tamil-day" and similar plain requests mean the same thing.
 
 ## Running it
-`python3 serve.py` serves the pages at http://127.0.0.1:8770 and stores every attempt in
+`python3 serve.py` serves the pages at http://127.0.0.1:8770 (`--start` runs it in the background, `--stop` stops it,
+`--status` says whether it is running; tell every new learner all three) and stores every attempt in
 `learner/practice.sqlite3`. Nothing leaves the computer. Details: `docs/SETUP.md`. Data formats: `docs/DATA.md`.
 
 ## Checks before saying a page works
