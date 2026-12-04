@@ -16,10 +16,24 @@ and `course/` (both gitignored). Never put book text, examples or tables into `e
 - Missing pages, double shots, blurry shots: list them and ask the learner to retake; carry on with the rest.
 - HEIC on macOS: `sips -s format jpeg in.heic --out out.jpg`. Large photos: resize to about 1600 px on the long side
   before reading. Never run a script from inside `book/`.
+- **PDFs are a normal input.** Learners often bring a PDF of their own book (e.g. in `book/photos/` or its own folder
+  under `book/`). For PDFs, `index.md` lists page ranges and what each covers instead of photo files.
+- **Never trust a PDF's text layer until you've checked it.** A PDF can look like text yet copy out scrambled: older
+  documents often set the target language in a custom (non-Unicode) font, so copied letters come out shifted and
+  accents or long-vowel marks are silently dropped. This happens even when the language is written in Latin
+  letters. For each PDF:
+  1. `pdffonts file.pdf`: a font with `Custom` encoding and `uni` = `no` is a warning sign.
+  2. Extract one page (`pdftotext -f N -l N -layout file.pdf -`), render the same page
+     (`pdftoppm -f N -l N -r 110 -png file.pdf /tmp/page`), and compare the two word by word, especially the
+     Tamil and its diacritics.
+  3. If they differ, transcribe the Tamil from the rendered images. Don't write a decoder for the scrambled text:
+     a letter shift can't bring back dropped marks (a vs ā). English that copies out correctly may be taken from
+     the text layer, checked against the image. Record the result of the check in `index.md`.
+  4. No text layer at all (scanned pages): render to images and read them like photos.
 
 ## 1. Transcribe, page by page (`book/pages/pNNN.md`)
-For each page, read the image and write a faithful transcription: headings, tables (as Markdown tables), Tamil
-script exactly as printed, the book's own romanisation exactly as printed, and the English. Mark anything you
+For each page, read the image (photo or rendered PDF page) and write a faithful transcription: headings, tables
+(as Markdown tables), Tamil script exactly as printed, the book's own romanisation exactly as printed, and the English. Mark anything you
 can't read with certainty as `[?…?]`. **Never guess Tamil.** A wrong letter here becomes a wrong lesson. Collect the
 unclear spots in `book/pages/QUERIES.md` (page, line, what's unclear) for the learner to check against the paper book.
 Work in batches of about 5 pages and show the learner one finished page early, so they can check the quality.

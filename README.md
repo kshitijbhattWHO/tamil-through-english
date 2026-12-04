@@ -7,7 +7,7 @@ AI teacher (Claude Code, Codex, or similar) that keeps your records and builds t
 **Status:** pilot. Two learners are testing it for a year before it's offered more widely. Things will change.
 
 ## How it works
-- **The book is the source.** The course is built from a spoken-Tamil book you own (photos → transcription →
+- **The book is the source.** The course is built from a spoken-Tamil book you own (photos or PDF → transcription →
   lessons and drills). The AI teacher is told never to teach Tamil from memory, and to mark anything it can't source
   as *unverified*. The book and everything made from it stay on your computer (`book/`, `course/` are gitignored).
 - **Daily loop:** `practice/daily.html` (spaced review, about 10 sentences a day) → real life → `/tamil-day`.
@@ -32,7 +32,7 @@ See **[docs/SETUP.md](docs/SETUP.md)**. In short: `python3 serve.py`, start your
 | `scripts/make-audio.py` | Record course sentences with a Tamil system voice |
 | `templates/` | Starting files for a new learner |
 | `docs/` | Setup, data formats |
-| `book/`, `course/`, `learner/` | **Yours, never committed**: book photos, the course made from them, your records |
+| `book/`, `course/`, `learner/` | **Yours, never committed**: book photos or PDFs, the course made from them, your records |
 
 ## Credits
 - The `teach` skill is adapted from [mattpocock/skills](https://github.com/mattpocock/skills) (MIT; see

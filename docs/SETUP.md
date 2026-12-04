@@ -33,7 +33,9 @@ speech-to-text.
 
 ## 4. The book
 The course is built from a spoken-Tamil book you own (we use the Auroville Language Lab book). Photograph each
-page, put the photos in `book/photos/`, and ask your teacher: **`/tamil-book`**. Nothing from the book is ever
+page and put the photos in `book/photos/`, or put a PDF of the book in `book/`, then ask your teacher:
+**`/tamil-book`**. Text copied out of a PDF can come out scrambled (shifted letters, missing vowel marks); the
+skill checks for this and reads the Tamil from page images when it does. Nothing from the book is ever
 published: `book/` and `course/` are ignored by git.
 
 If two people learn from the same book, one of you can build `course/` and share the folder privately (a private
