@@ -93,18 +93,34 @@
   const recall = bank.filter(d => !d.mode), reads = bank.filter(d => d.mode === 'read'), opens = bank.filter(d => d.mode === 'open');
   const rows = await S.loadRows(PAGE);
   const ids = new Set(recall.map(d => d.id));
-  const prio = recall.filter(d => d.priority).map(d => d.id).concat(recall.filter(d => !d.priority).map(d => d.id));
   let state = S.replay(rows, ids);
+  // Teach before testing: a sentence that names its lesson ("lesson": "0002-….html") is first offered only after
+  // the learner has done something on that lesson page. Sentences already started, or with no lesson, are not held.
+  const opened = {};
+  for (const f of new Set(bank.map(d => d.lesson).filter(Boolean))) opened[f] = (await S.loadRows(f)).length > 0;
+  const taught = d => !d.lesson || opened[d.lesson];
+  const waiting = recall.filter(d => d.lesson && !state[d.id] && !opened[d.lesson]);
+  const held = new Set(waiting.map(d => d.id));
+  const offer = recall.filter(d => !held.has(d.id));
+  const prio = offer.filter(d => d.priority).map(d => d.id).concat(offer.filter(d => !d.priority).map(d => d.id));
   const todays = S.choose(state, prio, day, MAX, MAX_NEW).map(id => recall.find(d => d.id === id));
   const dayNo = Math.floor(Date.parse(day) / 864e5), pick = arr => arr.length ? arr[dayNo % arr.length] : null;
   const mk = (d, mode) => `<div class="speak-q" id="${esc(d.id)}" ${mode ? `data-mode="${mode}"` : ''} data-targets="${esc((d.targets || []).join('|'))}"
     data-prompt-en="${esc(d.en || '')}" ${d.q ? `data-question="${esc(d.q)}"` : ''} ${d.audio ? `data-audio="${esc(d.audio)}"` : ''}
     ${d.unverified ? `data-unverified="${d.unverified === 'script' ? 'script' : '1'}"` : ''} ${d.names ? `data-names="${esc(d.names.join('|'))}"` : ''}></div>`;
-  const r = pick(reads), o = pick(opens);
-  document.getElementById('read').innerHTML = r ? mk(r, 'read') : '<p class="legend">No read-aloud items yet.</p>';
+  const r = pick(reads.filter(taught)), o = pick(opens.filter(taught));
+  document.getElementById('read').innerHTML = r ? mk(r, 'read') : `<p class="legend">${reads.length ? 'The read-aloud line comes after its lesson.' : 'No read-aloud items yet.'}</p>`;
   document.getElementById('recall').innerHTML = todays.length ? todays.map(d => mk(d)).join('')
     : bank.length ? '<p class="done-msg">Nothing due today. Use a phrase for real instead, or open the latest lesson.</p>' : '<p class="legend">No sentences yet.</p>';
-  document.getElementById('open').innerHTML = o ? mk(o, 'open') : '<p class="legend">No free-speaking prompt yet.</p>';
+  if (waiting.length) {
+    const byLesson = {}; waiting.forEach(d => (byLesson[d.lesson] = byLesson[d.lesson] || []).push(d));
+    const first = Object.keys(byLesson).sort()[0], n = byLesson[first].length;
+    const found = (data.lessons || []).concat(data.myLessons || []).find(l => String(l.href || '').endsWith('/' + first));
+    document.getElementById('recall').insertAdjacentHTML('beforeend', `<p class="legend" id="waiting">${found
+      ? `<strong>${n}</strong> new sentence${n === 1 ? '' : 's'} will join after the next lesson: <a href="${esc(found.href)}">${esc(found.title)}</a>.`
+      : `<strong>${waiting.length}</strong> more sentence${waiting.length === 1 ? ' is' : 's are'} waiting for a lesson that is not written yet. Ask your AI teacher for the next lesson.`}</p>`);
+  }
+  document.getElementById('open').innerHTML = o ? mk(o, 'open') : `<p class="legend">${opens.length ? 'The free-speaking prompt comes after its lesson.' : 'No free-speaking prompt yet.'}</p>`;
 
   // --- stats ---
   let log = S.dayLog(rows, ids);

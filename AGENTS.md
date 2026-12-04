@@ -21,6 +21,11 @@ There is no class. The loop is **daily life**:
 
 - Never write book content, a learner's name or personal details into a versioned file. Before any commit, run
   `git status` and check that nothing from `book/`, `course/` or `learner/` is staged.
+- **Leak guard.** `scripts/check-leaks.py` stops a commit or push that contains anything from `book/`, `course/` or
+  `learner/`, keys or tokens, home-folder paths, e-mail addresses, book sentences, or media and model files. It runs
+  as a git hook once `git config core.hooksPath scripts/hooks` has been run in the clone (do this at setup), and
+  again on GitHub for every push. Never bypass it with `--no-verify`; never put a key, token, password or licence
+  in any file of this repo, versioned or not: they belong in the tool's own login store or the environment.
 - Never edit `engine/` to hold course content. If the engine needs a feature, build it generically.
 
 ## Teaching rules (learned the hard way in an earlier Catalan course; keep them)
@@ -57,7 +62,8 @@ If a skill isn't offered by your tool (or can't be invoked by name), read `.agen
 "Run /tamil-book", "do the tamil-day" and similar plain requests mean the same thing.
 
 ## Running it
-`python3 serve.py` serves the pages at http://127.0.0.1:8770 and stores every attempt in
+`python3 serve.py` serves the pages at http://127.0.0.1:8770 (`--start` runs it in the background, `--stop` stops it,
+`--status` says whether it is running; tell every new learner all three) and stores every attempt in
 `learner/practice.sqlite3`. Nothing leaves the computer. Details: `docs/SETUP.md`. Data formats: `docs/DATA.md`.
 
 ## Checks before saying a page works

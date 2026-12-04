@@ -52,7 +52,9 @@ Some books print Tamil in Latin letters only. Keep the printed spelling as the t
 `roman` in `course/gloss.json` (`docs/DATA.md`). Audio and speech recognition need Tamil letters, so add them as
 `targets`, mark every such drill `"unverified": "script"`, and check your letters against the printed spelling
 sound by sound (a small script that maps both to sound classes; keep dental and retroflex apart). Where your
-letters and the printed spelling disagree, hold the item back for a Tamil speaker instead of drilling it. Use the
+letters and the printed spelling disagree, hold the item back for a Tamil speaker instead of drilling it. In the
+benchmark, "read" then means reading the printed spelling aloud with the right sounds; leave your own Tamil
+letters out of the benchmark altogether, because it must not change when a speaker corrects them. Use the
 book's spoken forms, not written-language ones. If one word is spelt several ways, use the spelling of the
 lesson's own vocabulary list or table and record the rule in `course/RESOURCES.md`.
 
@@ -79,7 +81,9 @@ appear under the letters on the script page. Only what the book says, with the p
 - `course/drills.json` (format: `docs/DATA.md`): start with 15–25 sentences from the first sections. Every drill
   has `targets` (Tamil script as printed), `en`, and `source` (`"book p. N"`). Read-aloud (`"mode": "read"`) and
   one or two `"mode": "open"` prompts too. Ids: `B<section>-<nn>` (e.g. `B1-03`); never reuse or renumber an id
-  (the schedule is keyed on it).
+  (the schedule is keyed on it). Give every drill `"lesson"`: the file name of the lesson that teaches it,
+  even if that lesson is not written yet. The daily page then holds the sentence back until the lesson has been
+  done, so nothing is tested before it is taught; list the planned lesson files in `course/syllabus.md`.
 - `course/gloss.json`: an English meaning for **every** Tamil target and question, with `parts` (word by word) where the
   book gives them.
 - `course/benchmark.md` (write it only once the whole book has been read): the fixed monthly check, 40 items from across the **whole** book (not only the first

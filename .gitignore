@@ -15,3 +15,36 @@
 *:Zone.Identifier
 __pycache__/
 *.pyc
+
+# --- Never publish: keys, credentials, local tool settings, licences ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+id_rsa*
+id_ed25519*
+credentials*
+secrets.*
+*.lic
+.netrc
+.npmrc
+.pypirc
+.claude/settings.local.json
+.claude/*.local.*
+.mcp.json
+.vscode/
+.idea/
+
+# --- Never publish: documents, media, models, databases (the engine is text only) ---
+*.pdf
+*.heic
+*.wav
+*.mp3
+*.sqlite3
+*.onnx
+*.safetensors
+*.gguf

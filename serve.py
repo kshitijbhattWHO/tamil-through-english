@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Tamil practice: local web server + practice database (Python 3.9+, standard library only).
 
-    python3 serve.py              # serves http://127.0.0.1:8770 and opens the browser
+    python3 serve.py              # serves http://127.0.0.1:8770 and opens the browser; Ctrl+C stops it
+    python3 serve.py --start      # same, but in the background: the terminal can be closed
+    python3 serve.py --stop       # stops it (the home page also has a "Stop the practice server" button)
+    python3 serve.py --status     # says whether it is running, and where
     python3 serve.py --port 8771 --no-open
 
 Serves the engine pages and the learner's course, and stores every graded attempt in learner/practice.sqlite3.
@@ -16,7 +19,8 @@ Security (the pages and the database share one origin, so no key file is needed)
   - request bodies max 64 KB.
 
 API
-  GET  /api/health                         -> {ok, attempts, course}
+  GET  /api/health                         -> {ok, attempts, course, app, pid}
+  POST /api/stop      {}                   -> stops this server (same checks as other writes)
   POST /api/attempts  {uid, ts, date, page, item, attempt, score, target, heard, mode, prompt}
                                            -> stores one attempt; the same uid twice is stored once
   GET  /api/attempts?page=daily.html&attempt=1   -> rows in time order (filters optional)
@@ -24,12 +28,16 @@ API
                                               files come back empty, so a fresh clone works.
 Dates come from the browser (the learner's local date).
 """
-import argparse, json, mimetypes, os, re, sqlite3, sys, threading, webbrowser
+import argparse, json, mimetypes, os, re, signal, sqlite3, subprocess, sys, threading, time, webbrowser
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse, unquote
 
 ROOT = os.path.dirname(os.path.realpath(__file__))
 DB_PATH = os.path.join(ROOT, 'learner', 'practice.sqlite3')
+RUN_PATH = os.path.join(ROOT, 'learner', 'server.json')   # {pid, port} of the running server
+LOG_PATH = os.path.join(ROOT, 'learner', 'server.log')    # output of a background (--start) server
+APP = 'tamil-practice'
 MAX_BODY = 64 * 1024
 FIELDS = ['uid', 'ts', 'date', 'page', 'item', 'attempt', 'score', 'target', 'heard', 'mode', 'prompt']
 SERVED = ('index.html', 'engine/', 'practice/', 'course/', 'learner/lessons/')
@@ -161,7 +169,8 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == '/api/health':
             with lock, connect() as con:
                 n = con.execute('SELECT COUNT(*) FROM attempts').fetchone()[0]
-            return self.send(200, {'ok': True, 'attempts': n, 'course': os.path.exists(os.path.join(ROOT, 'course', 'drills.json'))})
+            return self.send(200, {'ok': True, 'attempts': n, 'app': APP, 'pid': os.getpid(),
+                                   'course': os.path.exists(os.path.join(ROOT, 'course', 'drills.json'))})
         if u.path == '/api/attempts':
             q = parse_qs(u.query)
             where, args = [], []
@@ -209,10 +218,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.host_ok() or not self.origin_ok():
             return self.send(403, {'error': 'forbidden'})
-        if urlparse(self.path).path != '/api/attempts':
+        path = urlparse(self.path).path
+        if path not in ('/api/attempts', '/api/stop'):
             return self.send(404, {'error': 'not found'})
         if not self.headers.get('Content-Type', '').startswith('application/json'):
             return self.send(415, {'error': 'json only'})
+        if path == '/api/stop':
+            self.send(200, {'ok': True, 'stopped': True})
+            threading.Thread(target=self.server.shutdown, daemon=True).start()   # shutdown() must not run in this thread
+            return
         try:
             n = int(self.headers.get('Content-Length', '0'))
         except ValueError:
@@ -240,24 +254,162 @@ class Handler(BaseHTTPRequestHandler):
         return self.send(200, {'ok': True})
 
 
+# ---------- start / stop / status ----------
+def health(port, timeout=1.0):
+    """The running server's /api/health answer, or None if nothing of ours answers on that port."""
+    try:
+        with urllib.request.urlopen(f'http://127.0.0.1:{port}/api/health', timeout=timeout) as r:
+            d = json.loads(r.read().decode('utf-8'))
+        return d if d.get('app') == APP else None
+    except Exception:
+        return None
+
+
+def running(port=None):
+    """(port, health) of a running practice server, looking at the given port and the one recorded in learner/server.json."""
+    ports = [port] if port else []
+    try:
+        with open(RUN_PATH, encoding='utf-8') as f:
+            ports.append(int(json.load(f)['port']))
+    except Exception:
+        pass
+    if 8770 not in ports:
+        ports.append(8770)
+    for p in dict.fromkeys(ports):
+        h = health(p)
+        if h:
+            return p, h
+    return None, None
+
+
+def forget_run_file():
+    try:
+        os.remove(RUN_PATH)
+    except OSError:
+        pass
+
+
+def stop(port=None):
+    p, h = running(port)
+    if not p:
+        forget_run_file()
+        print('The practice server is not running.')
+        return 0
+    req = urllib.request.Request(f'http://127.0.0.1:{p}/api/stop', data=b'{}', method='POST',
+                                 headers={'Content-Type': 'application/json'})
+    try:
+        urllib.request.urlopen(req, timeout=3).read()
+    except Exception:
+        pass
+    for _ in range(30):
+        if not health(p, 0.3):
+            break
+        time.sleep(0.1)
+    else:   # it did not stop by itself: end the process the server named as its own
+        try:
+            os.kill(int(h['pid']), signal.SIGTERM)
+        except (OSError, KeyError, ValueError) as e:
+            print(f'Could not stop the practice server on port {p}: {e}', file=sys.stderr)
+            return 1
+    forget_run_file()
+    print(f'Stopped the practice server (it was on http://127.0.0.1:{p}/). Your attempts are saved.')
+    return 0
+
+
+def status(port=None):
+    p, h = running(port)
+    if p:
+        print(f'Running on http://127.0.0.1:{p}/  ({h.get("attempts", 0)} attempts saved).  Stop it: python3 serve.py --stop')
+    else:
+        print('Not running.  Start it: python3 serve.py   (or in the background: python3 serve.py --start)')
+    return 0
+
+
+def start_background(port, no_open):
+    p, _ = running(port)
+    url = f'http://127.0.0.1:{p or port}/'
+    if p:
+        print(f'Already running on {url}  Stop it: python3 serve.py --stop')
+    else:
+        os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
+        log = open(LOG_PATH, 'ab')
+        kw = ({'creationflags': subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+              if os.name == 'nt' else {'start_new_session': True})
+        subprocess.Popen([sys.executable, os.path.realpath(__file__), '--port', str(port), '--no-open'],
+                         cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=log, **kw)
+        for _ in range(50):
+            if health(port, 0.3):
+                break
+            time.sleep(0.1)
+        else:
+            print(f'The practice server did not start. See {LOG_PATH}', file=sys.stderr)
+            return 1
+        print(f'Tamil practice is running in the background on {url}')
+        if is_wsl():
+            print('WSL: keep one WSL window open. Windows may shut WSL down, and this server with it, when the last one closes.')
+        else:
+            print('You can close this terminal.')
+        print('Stop it: python3 serve.py --stop  (or the Stop button on the home page)')
+    if not no_open and not is_wsl():
+        webbrowser.open(url)
+    elif not no_open:
+        print('WSL: open that address in your Windows browser (Edge or Chrome).')
+    return 0
+
+
+def is_wsl():
+    try:
+        return 'microsoft' in open('/proc/version').read().lower()
+    except OSError:
+        return False
+
+
 def main():
     ap = argparse.ArgumentParser(description='Tamil practice server')
-    ap.add_argument('--port', type=int, default=8770)
+    ap.add_argument('--port', type=int, default=None, help='default 8770')
     ap.add_argument('--no-open', action='store_true', help="don't open the browser")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument('--start', action='store_true', help='run in the background (the terminal can be closed)')
+    g.add_argument('--stop', action='store_true', help='stop the running practice server')
+    g.add_argument('--status', action='store_true', help='say whether it is running')
     a = ap.parse_args()
+    if a.stop:
+        sys.exit(stop(a.port))
+    if a.status:
+        sys.exit(status(a.port))
+    port = a.port or 8770
+    if a.start:
+        sys.exit(start_background(port, a.no_open))
     init_db()
-    srv = ThreadingHTTPServer(('127.0.0.1', a.port), Handler)
-    url = f'http://127.0.0.1:{a.port}/'
-    print(f'Tamil practice on {url}  (Ctrl+C to stop; attempts are saved in learner/practice.sqlite3)', flush=True)
-    wsl = 'microsoft' in open('/proc/version').read().lower() if os.path.exists('/proc/version') else False
-    if wsl and not a.no_open:   # webbrowser would open a Linux browser, which has no Windows voices: use the Windows one
+    try:
+        srv = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+    except OSError as e:
+        if health(port):
+            print(f'Tamil practice is already running on http://127.0.0.1:{port}/  Stop it: python3 serve.py --stop')
+            sys.exit(0)
+        print(f'Port {port} is in use by another program ({e}). Try: python3 serve.py --port {port + 1}', file=sys.stderr)
+        sys.exit(1)
+    url = f'http://127.0.0.1:{port}/'
+    try:
+        with open(RUN_PATH, 'w', encoding='utf-8') as f:
+            json.dump({'pid': os.getpid(), 'port': port}, f)
+    except OSError:
+        pass
+    print(f'Tamil practice on {url}\n'
+          f'To stop: press Ctrl+C here, or run  python3 serve.py --stop  in another terminal, or use the Stop button\n'
+          f'on the home page. Attempts are saved in learner/practice.sqlite3.', flush=True)
+    if is_wsl() and not a.no_open:   # webbrowser would open a Linux browser, which has no Windows voices: use the Windows one
         print('WSL: open that address in your Windows browser (Edge or Chrome).', flush=True)
     elif not a.no_open:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
-        print('\nstopped')
+        pass
+    finally:
+        srv.server_close()
+        forget_run_file()
+        print('\nstopped', flush=True)
 
 
 if __name__ == '__main__':

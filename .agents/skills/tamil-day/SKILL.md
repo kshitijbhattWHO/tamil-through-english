@@ -36,6 +36,9 @@ learning records that are still open. Keep the whole exchange short: the learner
   `"source": "book p. N"`) and their meaning to `course/gloss.json`. Phrases the book doesn't have go into
   `course/drills.json` only with `"unverified": true`, and only if the learner wants them.
   If several learners share `course/`, tell the learner you changed it.
+- **Next lesson.** If the daily page says sentences are waiting for a lesson that is not written yet (drills with a
+  `"lesson"` file that does not exist), and the learner is passing most of what they have, write that lesson with
+  `/teach` under exactly that file name (plan: `course/syllabus.md`). Don't remove the `lesson` field to get round it.
 
 ## 4. Tomorrow's real-life phrases (`learner/today.json`)
 Pick 1–3 phrases they can **actually use tomorrow**, in a place from their mission (shop, auto, work site). Prefer:

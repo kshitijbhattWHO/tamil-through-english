@@ -8,6 +8,8 @@ description: First run for a new Tamil learner on this computer. Creates the per
 Read `AGENTS.md` first. Everything you create here goes in `learner/` (gitignored, personal).
 
 ## 1. Personal folder
+First, if this is a git clone, turn the leak guard on: `git config core.hooksPath scripts/hooks` (see `docs/SETUP.md`,
+last section). Offer to add the learner's name and employer to `.git/info/leak-words` so they can never be committed.
 If `learner/MISSION.md` already exists, **stop and ask** whether this is a new computer for the same learner (then skip to
 step 3) or a different learner (each learner needs their own clone of the repo; don't overwrite someone's records).
 Otherwise copy `templates/MISSION.md`, `templates/NOTES.md` and `templates/PROGRESS.md` into `learner/`, and create
@@ -23,8 +25,12 @@ Ask, one or two questions at a time:
 Fill `learner/MISSION.md` in their words. Note preferences in `learner/NOTES.md`.
 
 ## 3. Setup check
-1. Start the server: `python3 serve.py` (run it yourself in the background if your tool can; otherwise ask the learner
+1. Start the server: `python3 serve.py --start` runs it in the background (run it yourself if your tool can; otherwise ask the learner
    to run it in a terminal). It opens http://127.0.0.1:8770.
+   **Tell the learner, and write in `learner/NOTES.md` → *Setup*, how to start and stop it:** start with
+   `python3 serve.py --start`; stop with `python3 serve.py --stop` or the **Stop the practice server** button on the
+   home page; `python3 serve.py --status` says whether it is running. Don't assume they know what Ctrl+C or a
+   background process is. Have them stop it and start it once themselves before moving on.
 2. Ask them to open **Setup check** (`/practice/setup-check.html`), go through the four checks, and paste the
    "Copy the result" text back to you.
 3. Record the result in `learner/NOTES.md` → *Setup*. Then help with what failed:

@@ -18,6 +18,10 @@ All course and learner data is plain JSON or Markdown, written by the AI teacher
 - `unverified`: not from the book or a native speaker. The page shows a warning.
   `"unverified": "script"`: the book prints the sentence in Latin letters only, and the Tamil letters in `targets`
   were added so that audio and speech recognition can work. The page says that only the letters are unconfirmed.
+- `lesson` (any mode): file name of the lesson that teaches this sentence, e.g. `"0002-this-and-that.html"`. The daily page
+  first offers the sentence only after the learner has answered something on that lesson page (teach before
+  testing). Until then it says which lesson comes next, or that the lesson is not written yet. Leave it out and
+  the sentence is offered straight away.
 - `priority`: new item jumps the queue (e.g. a phrase needed in real life this week).
 - `names`: words that count as right whatever is heard (people's or place names), e.g. `["Auroville"]`.
 - `audio`: a URL to a real recording, e.g. `/course/audio/book-track-03.mp3`.
@@ -50,6 +54,11 @@ Optional sound key, shown folded on every page as "How to say these spellings" (
 ```json
 { "date": "2026-12-05", "note": "…", "phrases": [ { "ta": "<Tamil>", "en": "…", "where": "at the shop", "source": "book p. 12", "unverified": false, "roman": "<optional: as printed>" } ] }
 ```
+
+## `learner/server.json`, `learner/server.log`
+Written by `serve.py` while it runs: `{pid, port}` of the running server (removed when it stops), so that
+`python3 serve.py --stop` and `--status` can find it; the log holds the output of a background (`--start`) server.
+Safe to delete.
 
 ## `learner/practice.sqlite3`: every attempt
 Table `attempts`: `uid, ts, date, page, item, attempt, score, target, heard, mode, prompt`.
